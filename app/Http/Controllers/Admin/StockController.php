@@ -8,20 +8,20 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
 use App\Services\AuditLogService;
-use App\Services\SettingService;
+use App\Services\NotificationService;
+use App\Services\ProductLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StockController extends Controller
 {
     public function __construct(
         private readonly AuditLogService $auditLogService,
-        private readonly SettingService $settingService
+        private readonly ProductLifecycleService $productLifecycle,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function index(Request $request): View
@@ -57,16 +57,15 @@ class StockController extends Controller
                 });
             })
             ->latest('id')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
-        $isMaintenance = $this->settingService->getBool('maintenance_mode', false);
         $sellers = User::orderBy('name')->get(['id', 'name', 'email', 'nim']);
         $categories = Category::orderBy('name')->get(['id', 'name']);
 
         return view('admin.stock.index', compact(
             'products', 'allCount', 'availableCount', 'outCount', 'filter',
-            'isMaintenance', 'sellers', 'categories'
+            'sellers', 'categories'
         ));
     }
 
@@ -87,7 +86,7 @@ class StockController extends Controller
         $data['images'] = $product->images->map(function (ProductImage $image) {
             return [
                 'id' => $image->id,
-                'url' => Storage::url($image->image_path),
+                'url' => $image->url,
                 'sort_order' => $image->sort_order,
             ];
         })->values()->all();
@@ -99,14 +98,10 @@ class StockController extends Controller
     }
 
     /**
-     * Tambah barang baru langsung saat mode maintenance aktif.
+     * Tambah barang baru.
      */
     public function store(Request $request): RedirectResponse
     {
-        if (! $this->settingService->getBool('maintenance_mode', false)) {
-            return back()->with('error', 'Penambahan barang langsung hanya dapat dilakukan saat Mode Maintenance aktif.');
-        }
-
         $rules = [
             'seller_id'           => 'required|exists:users,id',
             'category_id'         => 'required|exists:categories,id',
@@ -119,7 +114,8 @@ class StockController extends Controller
             'specification'       => 'nullable|string',
             'completeness'        => 'nullable|string|max:100',
             'sell_reason'         => 'nullable|string',
-            'photo'               => 'nullable|image|mimes:jpg,jpeg,png,webp,svg,gif|max:5120',
+            'photos'              => 'nullable|array|max:5',
+            'photos.*'            => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
 
         $validator = validator(
@@ -133,7 +129,7 @@ class StockController extends Controller
 
         try {
             DB::transaction(function () use ($request, $validated) {
-                $productData = collect($validated)->except(['photo'])->all();
+                $productData = collect($validated)->except(['photos'])->all();
                 
                 foreach ($productData as $k => $v) {
                     if ($v === '') $productData[$k] = null;
@@ -144,23 +140,17 @@ class StockController extends Controller
                 $product = new Product();
                 $product->forceFill($productData)->save();
 
-                if ($request->hasFile('photo')) {
-                    $file = $request->file('photo');
-                    $ext = $file->getClientOriginalExtension() ?: 'webp';
-                    $filename = Str::uuid() . '.' . $ext;
-                    $path = $file->storeAs('products', $filename, 'public');
-
-                    $product->images()->create([
-                        'image_path' => $path,
-                        'sort_order' => 0,
-                    ]);
+                if ($request->hasFile('photos')) {
+                    foreach ($request->file('photos') as $index => $file) {
+                        $this->imageService->create($product, $file, $index);
+                    }
                 }
 
                 $this->auditLogService->log(
                     'stock',
                     'Tambah Barang (Maintenance)',
                     "Barang #{$product->id} ({$product->name})",
-                    'Penambahan barang langsung saat maintenance mode'
+                    'Penambahan barang oleh admin'
                 );
             });
 
@@ -175,14 +165,10 @@ class StockController extends Controller
     }
 
     /**
-     * Ubah data barang saat mode maintenance aktif.
+     * Ubah data barang.
      */
     public function update(Request $request, Product $product): RedirectResponse
     {
-        if (! $this->settingService->getBool('maintenance_mode', false)) {
-            return back()->with('error', 'Perubahan barang langsung hanya dapat dilakukan saat Mode Maintenance aktif.');
-        }
-
         $rules = [
             'seller_id'           => 'required|exists:users,id',
             'category_id'         => 'required|exists:categories,id',
@@ -195,7 +181,8 @@ class StockController extends Controller
             'specification'       => 'nullable|string',
             'completeness'        => 'nullable|string|max:100',
             'sell_reason'         => 'nullable|string',
-            'photo'               => 'nullable|image|mimes:jpg,jpeg,png,webp,svg,gif|max:5120',
+            'photos'              => 'nullable|array|max:5',
+            'photos.*'            => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
 
         $validator = validator(
@@ -209,7 +196,7 @@ class StockController extends Controller
 
         try {
             DB::transaction(function () use ($request, $product, $validated) {
-                $productData = collect($validated)->except(['photo'])->all();
+                $productData = collect($validated)->except(['photos'])->all();
                 
                 foreach ($productData as $k => $v) {
                     if ($v === '') $productData[$k] = null;
@@ -217,30 +204,21 @@ class StockController extends Controller
 
                 $product->forceFill($productData)->save();
 
-                if ($request->hasFile('photo')) {
-                    foreach ($product->images as $oldImg) {
-                        if ($oldImg->image_path && Storage::disk('public')->exists($oldImg->image_path)) {
-                            Storage::disk('public')->delete($oldImg->image_path);
-                        }
+                if ($request->hasFile('photos')) {
+                    foreach ($product->images()->get() as $oldImg) {
+                        $this->imageService->delete($oldImg);
                     }
-                    $product->images()->delete();
 
-                    $file = $request->file('photo');
-                    $ext = $file->getClientOriginalExtension() ?: 'webp';
-                    $filename = Str::uuid() . '.' . $ext;
-                    $path = $file->storeAs('products', $filename, 'public');
-
-                    $product->images()->create([
-                        'image_path' => $path,
-                        'sort_order' => 0,
-                    ]);
+                    foreach ($request->file('photos') as $index => $file) {
+                        $this->imageService->create($product, $file, $index);
+                    }
                 }
 
                 $this->auditLogService->log(
                     'stock',
                     'Ubah Barang (Maintenance)',
                     "Barang #{$product->id} ({$product->name})",
-                    'Perubahan barang langsung saat maintenance mode'
+                    'Perubahan barang oleh admin'
                 );
             });
 
@@ -255,38 +233,39 @@ class StockController extends Controller
     }
 
     /**
-     * Hapus barang saat mode maintenance aktif.
+     * Hapus barang.
      */
     public function destroy(Product $product): RedirectResponse
     {
-        if (! $this->settingService->getBool('maintenance_mode', false)) {
-            return back()->with('error', 'Penghapusan barang langsung hanya dapat dilakukan saat Mode Maintenance aktif.');
-        }
+        // Admin/moderator boleh menghapus barang siapa saja untuk moderasi.
+        $name = $product->name;
+        $id = $product->id;
+        $actorId = (int) (auth()->id() ?? 0);
 
         try {
-            DB::transaction(function () use ($product) {
-                $name = $product->name;
-                $id = $product->id;
+            $recipients = $this->productLifecycle->deleteProduct($product, $actorId);
 
-                foreach ($product->images as $img) {
-                    if ($img->image_path && Storage::disk('public')->exists($img->image_path)) {
-                        Storage::disk('public')->delete($img->image_path);
-                    }
-                }
-
-                $product->delete();
-
-                $this->auditLogService->log(
-                    'stock',
-                    'Hapus Barang (Maintenance)',
-                    "Barang #{$id} ({$name})",
-                    'Penghapusan barang langsung saat maintenance mode'
+            foreach ($recipients as $recipient) {
+                $this->notificationService->productUnavailable(
+                    $recipient['user_id'],
+                    $recipient['conversation_id'],
+                    $name,
+                    $id,
                 );
-            });
+            }
+
+            $this->auditLogService->log(
+                'stock',
+                'Hapus Barang',
+                "Barang #{$id} ({$name})",
+                'Produk dihapus (soft delete) oleh admin. Riwayat transaksi tetap disimpan.'
+            );
 
             return redirect()
                 ->route('admin.stock.index')
                 ->with('success', 'Barang berhasil dihapus.');
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal menghapus barang: ' . $e->getMessage());
         }
@@ -319,7 +298,7 @@ class StockController extends Controller
             'specification'       => 'Spesifikasi',
             'completeness'        => 'Kelengkapan',
             'sell_reason'         => 'Alasan Dijual',
-            'photo'               => 'Foto Barang',
+            'photos'              => 'Foto Barang',
         ];
     }
 }

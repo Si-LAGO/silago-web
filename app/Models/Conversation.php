@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Conversation extends Model
 {
@@ -19,7 +20,8 @@ class Conversation extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        // Riwayat chat tetap bisa menampilkan produk yang sudah dihapus.
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function buyer(): BelongsTo
