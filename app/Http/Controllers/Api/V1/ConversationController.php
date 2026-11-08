@@ -10,7 +10,6 @@ use App\Models\Conversation;
 use App\Models\ConversationPresence;
 use App\Models\MarketplaceDeal;
 use App\Models\Message;
-use App\Models\Message;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -175,37 +174,6 @@ class ConversationController extends Controller
             ],
         ]);
     }
-
-    public function unreadCount(Request $request)
-    {
-        $userId = $request->user()->id;
-
-        $count = Message::query()
-            ->whereHas('conversation', function ($q) use ($userId) {
-                $q->where('buyer_id', $userId)->orWhere('seller_id', $userId);
-            })
-            ->where('sender_id', '!=', $userId)
-            ->whereNull('read_at')
-            ->count();
-
-        return response()->json(['count' => $count]);
-    }
-
-    public function markAllRead(Request $request)
-    {
-        $userId = $request->user()->id;
-
-        $count = Message::query()
-            ->whereHas('conversation', function ($q) use ($userId) {
-                $q->where('buyer_id', $userId)->orWhere('seller_id', $userId);
-            })
-            ->where('sender_id', '!=', $userId)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
-
-        return response()->json([
-            'message' => 'Semua pesan ditandai sudah dibaca.',
-            'count' => $count,
-        ]);
-    }
 }
+
+
