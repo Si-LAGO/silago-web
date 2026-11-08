@@ -31,7 +31,6 @@ class SettingController extends Controller
         $request->validate([
             'app_name' => ['nullable', 'string', 'max:255'],
             'support_email' => ['nullable', 'email', 'max:255'],
-            'max_photos' => ['nullable', 'integer', 'min:1'],
             'listing_active_days' => ['nullable', 'integer', 'min:1'],
             'session_timeout_minutes' => ['nullable', 'integer', 'min:1'],
             'banned_words_enabled' => ['nullable', 'boolean'],
@@ -43,7 +42,7 @@ class SettingController extends Controller
                 if ($request->has('form_section')) {
                     $section = $request->input('form_section');
                     if ($section === 'general') {
-                        foreach (['app_name', 'support_email', 'max_photos', 'listing_active_days'] as $k) {
+                        foreach (['app_name', 'support_email', 'listing_active_days'] as $k) {
                             if ($request->has($k)) {
                                 $this->settingService->set($k, $request->input($k));
                             }
@@ -60,7 +59,7 @@ class SettingController extends Controller
                     }
                 } else {
                     $keys = [
-                        'app_name', 'support_email', 'max_photos', 'listing_active_days',
+                        'app_name', 'support_email', 'listing_active_days',
                         'session_timeout_minutes', 'banned_words'
                     ];
 

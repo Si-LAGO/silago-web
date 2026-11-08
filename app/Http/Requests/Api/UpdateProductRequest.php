@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Api;
 
-use App\Services\SettingService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProductRequest extends FormRequest
@@ -18,10 +17,8 @@ class UpdateProductRequest extends FormRequest
     /**
      * Aturan validasi untuk request.
      */
-    public function rules(SettingService $settingService): array
+    public function rules(): array
     {
-        $maxPhotos = $settingService->getInt('max_photos', 5);
-
         return [
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'description' => ['sometimes', 'nullable', 'string'],
@@ -31,9 +28,20 @@ class UpdateProductRequest extends FormRequest
             'sell_reason' => ['sometimes', 'nullable', 'string'],
             'price' => ['sometimes', 'required', 'numeric', 'min:1'],
             'category_id' => ['sometimes', 'required', 'exists:categories,id'],
-            'photos' => ['sometimes', 'array', 'min:1', 'max:' . $maxPhotos],
-            // Maksimal 1 MB per foto.
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            // Batas tetap: maksimal 3 foto, 1 MB per foto (tidak bisa diubah admin).
+            'photos' => ['sometimes', 'array', 'min:1', 'max:3'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'photos.min' => 'Pilih minimal 1 foto barang.',
+            'photos.max' => 'Jumlah foto barang maksimal 3 foto.',
+            'photos.*.image' => 'File yang dipilih harus berupa gambar.',
+            'photos.*.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'photos.*.max' => 'Ukuran setiap foto maksimal 1 MB.',
         ];
     }
 }

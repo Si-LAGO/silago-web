@@ -17,7 +17,7 @@ class ConfigController extends Controller
             : [];
 
         return response()->json([
-            'max_photos' => isset($settings['max_photos']) ? (int)$settings['max_photos'] : 5,
+            'max_photos' => 3,
             'listing_active_days' => isset($settings['listing_active_days']) ? (int)$settings['listing_active_days'] : 30,
             'banned_words_enabled' => isset($settings['banned_words_enabled']) ? filter_var($settings['banned_words_enabled'], FILTER_VALIDATE_BOOLEAN) : true,
             'banned_words' => $bannedWords,
