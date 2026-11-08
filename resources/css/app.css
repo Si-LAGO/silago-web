@@ -7,30 +7,74 @@
 @source "../**/*.vue";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* ============================================================
+     | TIPOGRAFI
+     | Satu font untuk seluruh aplikasi: Plus Jakarta Sans.
+     | Sebelumnya layout admin memakai Inter, sementara halaman
+     | login memakai Plus Jakarta Sans — dua bahasa desain berbeda
+     | dalam satu produk. Sekarang disatukan.
+     | ============================================================ */
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     /* ============================================================
      | PALET WARNA SILAGO
      | ------------------------------------------------------------
-     | Sebelumnya class `bg-brand`, `text-ink`, `text-muted`,
-     | `border-line`, `bg-page`, `bg-soft`, `text-faint`, `ring-brand`
-     | dipakai di 773 tempat di Blade, TAPI tidak pernah didefinisikan
-     | di theme. Akibatnya Tailwind tidak menghasilkan CSS untuk
-     | class-class itu:
-     |   - garis tabel (border-line) jadi tidak kelihatan
-     |   - teks sekunder (text-muted) sama gelap dengan teks utama
-     |   - background halaman (bg-page) tetap putih
-     |   - warna brand hijau tidak muncul
+     | Semua warna brand dikumpulkan di sini sebagai satu sumber
+     | kebenaran. Skala 50-900 mengikuti pola Tailwind, sehingga
+     | bisa dipakai sebagai `bg-brand-700`, `text-brand-50`, dst.
      |
-     | Cukup didefinisikan sekali di sini -> berlaku ke seluruh
-     | dashboard tanpa perlu mengubah satu pun file Blade.
+     | Nilai diambil dari halaman login (desain asli Figma):
+     |   brand-700  #166534  — warna utama
+     |   brand-800  #14532d  — gradient / hover
+     |   brand-50   #ebf4ee  — latar lembut
      | ============================================================ */
+    --color-brand-50: #ebf4ee;
+    --color-brand-100: #d7e9dd;
+    --color-brand-200: #b0d3bd;
+    --color-brand-500: #1a7a3f;
+    --color-brand-600: #186b37;
+    --color-brand-700: #166534;
+    --color-brand-800: #14532d;
+    --color-brand-900: #0f3d22;
+
+    /* Alias lama — dipertahankan supaya Blade yang sudah memakai
+       `bg-brand`, `text-ink`, `border-line`, dst. tidak perlu diubah. */
     --color-brand: #166534;
-    --color-ink: #111827;
-    --color-muted: #6b7280;
-    --color-faint: #9ca3af;
-    --color-line: #e5e7eb;
-    --color-page: #f9fafb;
+    --color-deep: #14532d;
     --color-soft: #ebf4ee;
+
+    /* Warna netral */
+    --color-ink: #0f172a;
+    --color-muted: #64748b;
+    --color-faint: #94a3b8;
+    --color-line: #e2e8f0;
+    --color-page: #f8fafc;
+
+    /* Warna semantik */
+    --color-success: #15803d;
+    --color-warning: #b45309;
+    --color-danger: #b91c1c;
+    --color-info: #1d4ed8;
+
+    /* ============================================================
+     | SHADOW
+     | Hanya dua tingkat supaya hierarki jelas:
+     |   card → elevasi ringan (isi halaman)
+     |   lift → elevasi tinggi (dropdown, toast, modal)
+     | ============================================================ */
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-lift: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+/* ============================================================
+ | POLA GRID HALAMAN
+ | Signature halus di latar konten admin — sama dengan halaman
+ | login, supaya kedua area terasa satu keluarga.
+ | ============================================================ */
+.bg-grid {
+    background-image:
+        linear-gradient(90deg, rgba(22, 101, 52, 0.03) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(22, 101, 52, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
 }
