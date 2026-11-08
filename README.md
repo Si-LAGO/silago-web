@@ -2,6 +2,30 @@
 
 Backend **Laravel 12** + **panel admin Blade** untuk aplikasi marketplace kampus **SILAGO**. Aplikasi mobile Flutter (`silago-mobile`) memakai REST API dari project ini.
 
+## Gambaran Sistem
+
+Repository ini menjadi pusat data dan aturan bisnis SILAGO. Aplikasi mobile mengirim request ke `/api/v1`; panel admin web memakai route `/admin` dan session Laravel. Controller menerima request, Form Request memvalidasi input, service menangani aturan bisnis lintas model, Eloquent membaca/menulis database, lalu API Resource membentuk JSON untuk klien.
+
+```mermaid
+flowchart LR
+  Mobile[Flutter mobile] -->|Bearer token / JSON / multipart| Routes[API /api/v1]
+  Admin[Browser admin] -->|Session web| Web[Route /admin]
+  Routes --> Middleware[Sanctum + user.active]
+  Web --> AdminAuth[Session authentication]
+  Middleware --> Controllers[API controllers]
+  AdminAuth --> AdminControllers[Admin controllers]
+  Controllers --> Services[Domain services]
+  AdminControllers --> Services
+  Services --> Models[Eloquent models]
+  Models --> DB[(MySQL lokal / PostgreSQL produksi)]
+  Controllers --> Resources[API Resources]
+  Resources --> Mobile
+  Services --> Storage[Filesystem gambar]
+  Services --> Notify[In-app notifications / FCM]
+```
+
+API membatasi fitur berdasarkan sesi dan peserta resource. Route API privat dikelompokkan di belakang `auth:sanctum` serta `user.active`; controller percakapan/deal juga memeriksa keterlibatan pengguna pada objek terkait. Panel admin memakai session web. Endpoint internal purge memakai secret konfigurasi dan dipanggil oleh scheduler/cron.
+
 ---
 
 ## Tech Stack
@@ -66,7 +90,7 @@ DB_PASSWORD=
 | `conversation_presence` | Status online per percakapan (`last_seen_at`) |
 
 ### Nilai status penting
-- `products.status`: `available`, `reserved`, `sold`
+- `products.status`: termasuk `available`, `reserved`, `sold`, `inactive`, dan status arsip yang dipakai lifecycle job
 - `products.verification_status`: `pending`, `verified`, `rejected`
 - `messages.offer_status`: `pending`, `accepted`, `rejected`, `countered`, `withdrawn`
 - `marketplace_deals.status`: `negotiating`, `agreed`, `completed`, `cancelled`
@@ -85,6 +109,51 @@ DB_PASSWORD=
 - **Transaksi**: QR completion dua arah, batalkan, nego ulang, ulasan, lapor transaksi.
 - **Notifikasi**: in-app + push FCM (opsional), purge internal via secret token.
 - **Panel admin**: dashboard, verifikasi barang, laporan, pengguna, stok barang, transaksi, kategori, titik COD, audit log, pengaturan.
+
+## Alur dan Logika Bisnis
+
+### Registrasi, autentikasi, dan sesi
+
+- Registrasi memvalidasi atribut pengguna, menyimpan password dalam bentuk hash, lalu membuat kode verifikasi email yang berlaku terbatas.
+- Login email/password dan Google menghasilkan token Sanctum untuk klien mobile. API juga memiliki endpoint verifikasi email/OTP dan reset password; tiap endpoint adalah langkah terpisah dan klien menggunakan alur yang dipanggil oleh versi aplikasinya.
+- Request privat harus membawa token Bearer. Middleware `user.active` menolak akun suspended dan mencabut token yang sedang digunakan.
+- Logout menghapus token Sanctum aktif dan melepas token FCM yang terdaftar pada akun.
+
+### Produk dan moderasi
+
+1. Pengguna membuat listing dengan kategori, harga, kondisi, deskripsi, dan foto. `StoreProductRequest` memvalidasi isi dan batas upload.
+2. Backend menetapkan pemilik dari pengguna yang terautentikasi, menyimpan foto, dan menjalankan `ContentScanner` terhadap nama/deskripsi menggunakan daftar kata terlarang dari pengaturan.
+3. Listing baru menunggu pemeriksaan admin. Admin dapat menyetujui atau menolak; hanya listing yang memenuhi status publikasi yang dapat ditawarkan.
+4. Pemilik dapat mengubah, mengarsipkan, menghapus secara soft-delete, atau menandai barang terjual sesuai lifecycle deal. Produk dengan deal aktif dibatasi dari perubahan yang akan merusak transaksi.
+5. Job terjadwal mengarsipkan listing yang melewati `expires_at`.
+
+### Chat dan negosiasi
+
+Percakapan menghubungkan satu listing dengan pembeli dan penjual. API memeriksa bahwa pengguna adalah salah satu peserta sebelum membaca atau mengubah pesan. Pesan mendukung teks, gambar, lokasi, balasan, dan penawaran; penghapusan pesan memakai soft delete agar placeholder riwayat tetap dapat ditampilkan.
+
+Aturan penawaran utama berada di `OfferService`:
+
+- Hanya satu penawaran `pending` pada percakapan pada satu waktu.
+- Pembeli memulai ronde penawaran; pihak lain dapat membalas sebagai counter-offer.
+- Penawaran dan perubahan status dijalankan dalam transaksi database dengan row lock untuk mencegah dua aksi bersamaan merusak state.
+- Penawaran pertama membuka deal `negotiating`; percakapan lalu diklasifikasikan sebagai percakapan transaksi.
+
+### Deal dan penyelesaian transaksi
+
+Secara umum deal bergerak dari `negotiating` ke `agreed`, kemudian `completed` atau `cancelled`. Saat penawaran diterima, backend memperbarui deal dan menahan status produk. Pembatalan deal yang disetujui dapat mengembalikan produk ke katalog. Penyelesaian oleh pembeli memeriksa token QR/kode, status deal, kedaluwarsa, serta batas percobaan; setelah berhasil produk ditandai `sold`, data waktu/lokasi disimpan, dan kedua pihak menerima notifikasi. Operasi kritis memakai transaksi dan lock database.
+
+Ulasan dikaitkan dengan deal yang selesai, sementara laporan dapat ditautkan ke produk, pengguna, atau transaksi. Panel admin memproses verifikasi, laporan, pengguna, listing, dan sengketa serta menyimpan jejak aksi administratif.
+
+### Notifikasi dan pekerjaan terjadwal
+
+Notifikasi in-app disimpan per pengguna dan dapat ditandai dibaca. Pengiriman push opsional memakai Firebase Cloud Messaging. Job/command Laravel membersihkan notifikasi lama, mengarsipkan listing kedaluwarsa, mengirim pengingat deal/ulasan, dan membersihkan percakapan biasa yang tidak aktif sesuai aturan purge. Percakapan yang sudah masuk alur transaksi dipertahankan untuk menjaga riwayat deal.
+
+## File, Media, dan Data Pengguna
+
+- Foto produk, profil, dan lampiran chat disimpan melalui filesystem Laravel; metadata/path yang diperlukan tetap terhubung ke model dan tabel terkait.
+- Route `/storage/{path}` melayani file dari disk `public` tanpa sesi pengguna. Karena itu URL media yang diketahui dapat diakses langsung; desain ini cocok untuk media publik, tetapi jangan menganggap path gambar chat sebagai kontrol akses privat.
+- Backend menyediakan pilihan visibilitas nomor telepon; `UserResource` hanya mengirim nomor kepada pemilik profil atau ketika pemilik mengaktifkan tampilkan nomor.
+- Data akun, pesan, lokasi, laporan, transaksi, token perangkat, dan jejak admin disimpan pada database sesuai model masing-masing. `.env` menyimpan konfigurasi environment dan tidak boleh dimasukkan ke Git.
 
 ---
 
@@ -110,6 +179,20 @@ routes/
 ├── api.php                     # /api/v1/*
 └── web.php                     # /admin/*
 ```
+
+### Peran Direktori
+
+| Direktori | Peran |
+|---|---|
+| `routes/` | Pemetaan URL API dan web ke controller |
+| `app/Http/Requests/` | Validasi bentuk dan batas input |
+| `app/Http/Controllers/` | Orkestrasi request API dan panel admin |
+| `app/Services/` | Aturan bisnis lintas model, transaksi, notifikasi, dan lifecycle |
+| `app/Models/` | Relasi, casts, dan akses data Eloquent |
+| `app/Http/Resources/` | Bentuk respons JSON yang dikonsumsi mobile |
+| `database/migrations/` | Skema dan perubahan data lintas versi |
+| `resources/views/admin/` | Template Blade untuk panel admin |
+| `app/Console/Commands/` | Tugas housekeeping dan pengingat terjadwal |
 
 ---
 
