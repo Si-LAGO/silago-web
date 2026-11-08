@@ -2,6 +2,28 @@
 @section('title', 'Dashboard')
 
 @section('content')
+@php
+    // Terjemahan kode alasan laporan -> teks yang bisa dibaca admin
+    $reasonLabel = [
+        'seller_unresponsive'   => 'Penjual tidak merespons',
+        'item_not_as_described' => 'Barang tidak sesuai deskripsi',
+        'payment_issue'         => 'Masalah pembayaran',
+        'fake_product'          => 'Barang palsu',
+        'inappropriate_content' => 'Konten tidak pantas',
+        'scam'                  => 'Penipuan',
+        'other'                 => 'Lainnya',
+    ];
+
+    $statusStyle = [
+        'pending'   => ['label' => 'Menunggu', 'class' => 'border-red-200 bg-red-50 text-red-700'],
+        'reviewed'  => ['label' => 'Ditinjau', 'class' => 'border-amber-200 bg-amber-50 text-amber-700'],
+        'resolved'  => ['label' => 'Selesai',  'class' => 'border-emerald-200 bg-emerald-50 text-emerald-700'],
+        'dismissed' => ['label' => 'Ditolak',  'class' => 'border-slate-200 bg-slate-100 text-slate-600'],
+    ];
+
+    $hasPending = ($pendingReports ?? 0) > 0;
+@endphp
+
 <div class="space-y-5">
 
     {{-- Page header --}}
@@ -14,19 +36,17 @@
         <div class="flex flex-wrap gap-2">
             @if(($pendingVerifications ?? 0) > 0)
                 <a href="{{ route('admin.verification.index', ['status' => 'pending']) }}"
-                   class="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2
-                          text-[11px] font-bold uppercase tracking-[0.5px] text-amber-700
-                          transition hover:border-amber-300 hover:bg-amber-100">
-                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                   class="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-2.5 py-1.5
+                          text-[11px] font-bold uppercase tracking-[0.4px] text-white
+                          transition hover:bg-amber-600">
                     {{ $pendingVerifications }} menunggu verifikasi
                 </a>
             @endif
-            @if(($pendingReports ?? 0) > 0)
+            @if($hasPending)
                 <a href="{{ route('admin.reports.index', ['status' => 'pending']) }}"
-                   class="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2
-                          text-[11px] font-bold uppercase tracking-[0.5px] text-red-700
-                          transition hover:border-red-300 hover:bg-red-100">
-                    <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
+                   class="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5
+                          text-[11px] font-bold uppercase tracking-[0.4px] text-white
+                          transition hover:bg-red-700">
                     {{ $pendingReports }} laporan perlu tindakan
                 </a>
             @endif
@@ -41,8 +61,8 @@
                     transition duration-200 hover:border-slate-300 hover:shadow-lift">
             <div class="flex items-start justify-between">
                 <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Total Pengguna</p>
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
                 </span>
@@ -58,8 +78,8 @@
                     transition duration-200 hover:border-slate-300 hover:shadow-lift">
             <div class="flex items-start justify-between">
                 <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Barang Aktif</p>
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
                 </span>
@@ -75,8 +95,8 @@
                     transition duration-200 hover:border-slate-300 hover:shadow-lift">
             <div class="flex items-start justify-between">
                 <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Transaksi Hari Ini</p>
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/>
                     </svg>
                 </span>
@@ -87,25 +107,25 @@
             <p class="mt-2 text-xs text-muted">Transaksi baru dibuat hari ini</p>
         </div>
 
-        {{-- Laporan — dibedakan kalau ada yang perlu ditangani --}}
+        {{-- Laporan --}}
         <div class="group relative overflow-hidden rounded-xl border border-line bg-white p-5 shadow-card
                     transition duration-200 hover:border-slate-300 hover:shadow-lift
-                    {{ ($pendingReports ?? 0) > 0 ? 'border-l-[3px] border-l-red-500' : '' }}">
+                    {{ $hasPending ? 'border-l-[3px] border-l-red-500' : '' }}">
             <div class="flex items-start justify-between">
                 <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Laporan Belum Ditangani</p>
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg
-                             {{ ($pendingReports ?? 0) > 0 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-400' }}">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl
+                             {{ $hasPending ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-400' }}">
+                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                 </span>
             </div>
             <p class="mt-3 text-[28px] font-extrabold leading-none tracking-[-0.9px] tabular-nums
-                      {{ ($pendingReports ?? 0) > 0 ? 'text-red-600' : 'text-ink' }}">
+                      {{ $hasPending ? 'text-red-600' : 'text-ink' }}">
                 {{ number_format($pendingReports ?? 0, 0, ',', '.') }}
             </p>
-            <p class="mt-2 text-xs {{ ($pendingReports ?? 0) > 0 ? 'font-semibold text-red-600' : 'text-muted' }}">
-                {{ ($pendingReports ?? 0) > 0 ? 'Perlu ditinjau segera' : 'Tidak ada antrian' }}
+            <p class="mt-2 text-xs {{ $hasPending ? 'font-semibold text-red-600' : 'text-muted' }}">
+                {{ $hasPending ? 'Perlu ditinjau segera' : 'Tidak ada antrian' }}
             </p>
         </div>
     </div>
@@ -121,11 +141,11 @@
                     <p class="mt-0.5 text-xs text-muted">Laporan pelanggaran yang belum ditangani</p>
                 </div>
                 <a href="{{ route('admin.reports.index') }}"
-                   class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5
-                          text-[11px] font-bold uppercase tracking-[0.5px] text-brand-700
-                          transition hover:bg-brand-50">
+                   class="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1.5
+                          text-[10px] font-bold uppercase tracking-[0.5px] text-muted
+                          transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700">
                     Lihat semua
-                    <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                     </svg>
                 </a>
@@ -133,42 +153,101 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left">
-                    <thead class="bg-slate-50/80">
+                    <thead class="border-b border-line bg-slate-50/70">
                         <tr>
                             <th class="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Pelapor</th>
                             <th class="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Target</th>
                             <th class="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Alasan</th>
-                            <th class="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Waktu</th>
                             <th class="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Status</th>
                             <th class="px-5 py-2.5 text-right text-[10px] font-bold uppercase tracking-[0.7px] text-faint">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($recentReports ?? [] as $report)
+                            @php
+                                $reporter = $report->reporter;
+                                $product  = $report->product;
+                                $thumb    = $product?->images->first();
+                                $st       = $statusStyle[$report->status] ?? ['label' => ucfirst($report->status ?? '-'), 'class' => 'border-slate-200 bg-slate-100 text-slate-600'];
+                            @endphp
                             <tr class="transition-colors hover:bg-slate-50/70">
-                                <td class="px-5 py-3 text-[13px] font-semibold text-ink">{{ $report->reporter->name ?? 'User' }}</td>
-                                <td class="px-5 py-3 text-[13px] text-ink">{{ $report->product->name ?? ($report->reportedUser->name ?? '-') }}</td>
-                                <td class="max-w-[220px] truncate px-5 py-3 text-[13px] text-muted">{{ $report->reason ?? '-' }}</td>
-                                <td class="whitespace-nowrap px-5 py-3 text-xs text-faint">{{ $report->created_at ? $report->created_at->diffForHumans() : '-' }}</td>
+
+                                {{-- Pelapor --}}
                                 <td class="px-5 py-3">
-                                    @if($report->status === 'pending')
-                                        <span class="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.5px] text-red-700">Pending</span>
-                                    @elseif($report->status === 'resolved')
-                                        <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.5px] text-emerald-700">Selesai</span>
-                                    @elseif($report->status === 'dismissed')
-                                        <span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.5px] text-slate-500">Ditolak</span>
-                                    @else
-                                        <span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.5px] text-slate-500">{{ $report->status ?? '-' }}</span>
-                                    @endif
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden
+                                                    rounded-full border border-line bg-brand-50 text-[11px] font-bold text-brand-700">
+                                            @if($reporter && ($reporter->profile_photo || $reporter->avatar))
+                                                <img src="{{ $reporter->avatar_url }}" alt="" class="h-full w-full object-cover">
+                                            @else
+                                                {{ strtoupper(mb_substr($reporter->name ?? 'U', 0, 1)) }}
+                                            @endif
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-[13px] font-semibold leading-tight text-ink">
+                                                {{ $reporter->name ?? 'User' }}
+                                            </p>
+                                            <p class="mt-0.5 truncate text-[11px] leading-tight text-faint">
+                                                {{ $reporter->email ?? '-' }}
+                                            </p>
+                                        </div>
+                                    </div>
                                 </td>
+
+                                {{-- Target --}}
+                                <td class="px-5 py-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden
+                                                    rounded-md border border-line bg-slate-50">
+                                            @if($thumb)
+                                                <img src="{{ $thumb->url }}" alt="" class="h-full w-full object-cover">
+                                            @else
+                                                <svg class="h-4 w-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                                </svg>
+                                            @endif
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-[13px] font-semibold leading-tight text-ink">
+                                                {{ $product->name ?? ($report->reportedUser->name ?? '-') }}
+                                            </p>
+                                            <p class="mt-0.5 truncate text-[11px] leading-tight text-faint">
+                                                {{ $report->created_at ? $report->created_at->diffForHumans() : '-' }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                {{-- Alasan --}}
+                                <td class="max-w-[200px] px-5 py-3">
+                                    <p class="truncate text-[13px] text-muted">
+                                        {{ $reasonLabel[$report->reason] ?? \Illuminate\Support\Str::headline($report->reason ?? '-') }}
+                                    </p>
+                                </td>
+
+                                {{-- Status --}}
+                                <td class="px-5 py-3">
+                                    <span class="inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.5px] {{ $st['class'] }}">
+                                        {{ $st['label'] }}
+                                    </span>
+                                </td>
+
+                                {{-- Aksi --}}
                                 <td class="px-5 py-3 text-right">
                                     <a href="{{ route('admin.reports.index', ['q' => $report->id]) }}"
-                                       class="text-[13px] font-bold text-brand-700 transition hover:text-brand-800">Tinjau</a>
+                                       class="inline-flex items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1.5
+                                              text-[10px] font-bold uppercase tracking-[0.4px] text-brand-700
+                                              transition hover:border-brand-200 hover:bg-brand-50">
+                                        {{ in_array($report->status, ['resolved', 'dismissed']) ? 'Lihat' : 'Tinjau' }}
+                                        <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-14 text-center">
+                                <td colspan="5" class="px-5 py-14 text-center">
                                     <svg class="mx-auto mb-3 h-9 w-9 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
@@ -210,12 +289,12 @@
             data: {
                 labels: data.labels.length ? data.labels : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
                 datasets: [{
-                    label: 'Jumlah Transaksi',
+                    label: 'Transaksi',
                     data: data.data.length ? data.data : [0, 0, 0, 0, 0, 0, 0],
                     backgroundColor: '#166534',
                     hoverBackgroundColor: '#14532d',
-                    borderRadius: 6,
-                    maxBarThickness: 26
+                    borderRadius: 4,
+                    maxBarThickness: 22
                 }]
             },
             options: {
@@ -225,7 +304,7 @@
                     tooltip: {
                         backgroundColor: '#0f172a',
                         padding: 10,
-                        cornerRadius: 8,
+                        cornerRadius: 6,
                         displayColors: false
                     }
                 },
