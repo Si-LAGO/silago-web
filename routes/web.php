@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\StorageController;
+use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DataManagerController;
@@ -22,6 +23,10 @@ Route::redirect('/', '/admin/login');
 // meskipun symlink belum dibuat (mis. setelah deploy baru).
 Route::get('/storage/{path}', [StorageController::class, 'show'])
     ->where('path', '.*');
+
+// Sajikan gambar produk yang disimpan di database (kolom product_image_data).
+Route::get('/media/product-images/{productImage}', [ProductImageController::class, 'show'])
+    ->name('media.product-image');
 
 Route::prefix('admin')->name('admin.')->group(function() {
     // Guest

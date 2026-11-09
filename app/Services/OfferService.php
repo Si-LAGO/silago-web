@@ -301,6 +301,11 @@ class OfferService
             $offer->update(['offer_status' => 'withdrawn']);
 
             $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
+            $this->createSystemMessage(
+                $conversation,
+                $senderId,
+                'Penawaran '.$this->rupiah((float) $offer->offer_price).' ditarik.',
+            );
             $conversation->touch();
         });
     }
