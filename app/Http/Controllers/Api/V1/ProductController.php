@@ -10,6 +10,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Services\ContentScanner;
 use App\Services\NotificationService;
+use App\Services\ProductImageService;
 use App\Services\ProductLifecycleService;
 use App\Services\SettingService;
 use Illuminate\Http\Request;
@@ -142,6 +143,7 @@ class ProductController extends Controller
         Product $product,
         ContentScanner $scanner,
         ProductLifecycleService $lifecycle,
+        ProductImageService $imageService,
     ) {
         if ((int) $request->user()->id !== (int) $product->seller_id) {
             abort(403, 'Anda tidak berhak mengubah produk ini.');
@@ -175,7 +177,7 @@ class ProductController extends Controller
             $request->input('description', $product->description),
         );
 
-        $updatedProduct = DB::transaction(function () use ($request, $product, $scanResult, $scanNote) {
+        $updatedProduct = DB::transaction(function () use ($request, $product, $scanResult, $scanNote, $imageService) {
             // Lock baris untuk update agar aman
             $lockedProduct = Product::where('id', $product->id)->lockForUpdate()->first();
 
