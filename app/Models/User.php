@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -31,10 +30,7 @@ class User extends Authenticatable
         'suspended_at',
         'google_id',
         'avatar',
-        'otp_code',
-        'otp_expires_at',
         'email_domain_verified',
-        'two_factor_enabled',
         'fcm_token', // ← wajib ada agar update() via mass-assignment bisa menyimpan token FCM
     ];
 
@@ -56,9 +52,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'suspended_at' => 'datetime',
-            'otp_expires_at' => 'datetime',
             'email_domain_verified' => 'boolean',
-            'two_factor_enabled' => 'boolean',
             'show_phone' => 'boolean',
         ];
     }
@@ -90,7 +84,7 @@ class User extends Authenticatable
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        if (!$this->profile_photo) {
+        if (! $this->profile_photo) {
             return null;
         }
 
@@ -98,22 +92,23 @@ class User extends Authenticatable
             return $this->profile_photo;
         }
 
-        return '/storage/' . ltrim($this->profile_photo, '/');
+        return '/storage/'.ltrim($this->profile_photo, '/');
     }
 
     public function getAvatarUrlAttribute(): string
     {
         if ($this->profile_photo) {
-            return $this->profile_photo_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($this->name ?: 'User');
+            return $this->profile_photo_url ?? 'https://ui-avatars.com/api/?name='.urlencode($this->name ?: 'User');
         }
 
         if ($this->avatar) {
             if (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://')) {
                 return $this->avatar;
             }
-            return '/storage/' . ltrim($this->avatar, '/');
+
+            return '/storage/'.ltrim($this->avatar, '/');
         }
 
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name ?: 'User');
+        return 'https://ui-avatars.com/api/?name='.urlencode($this->name ?: 'User');
     }
 }

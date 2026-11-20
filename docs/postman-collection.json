@@ -105,20 +105,6 @@
             "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] },
             "description": "Hapus currentAccessToken"
           }
-        },
-        {
-          "name": "POST forgot-password (501)",
-          "request": {
-            "method": "POST",
-            "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] }
-          }
-        },
-        {
-          "name": "POST reset-password (501)",
-          "request": {
-            "method": "POST",
-            "url": { "raw": "{{baseUrl}}/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["auth", "reset-password"] }
-          }
         }
       ]
     },

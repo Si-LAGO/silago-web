@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Http\Resources\ReviewResource;
 use App\Http\Resources\UserResource;
+use App\Jobs\SendPushNotification;
 use App\Models\Favorite;
 use App\Models\MarketplaceDeal;
 use App\Models\Product;
@@ -31,15 +32,15 @@ class ProfileController extends Controller
             $data['name'] = $request->name;
         }
 
-        // Nomor telepon hanya bisa diubah lewat verifikasi OTP WhatsApp
-        // (PhoneVerificationController), jadi tidak di-set di sini.
+        // Nomor telepon diubah lewat endpoint khusus (PhoneController),
+        // jadi tidak di-set di sini.
 
         if ($request->hasFile('profile_photo')) {
             if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
                 Storage::disk('public')->delete($user->profile_photo);
             }
             $file = $request->file('profile_photo');
-            $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+            $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
             $path = $file->storeAs('profile-photos', $filename, 'public');
             $data['profile_photo'] = $path;
         } elseif ($request->boolean('remove_profile_photo')) {
@@ -60,35 +61,35 @@ class ProfileController extends Controller
         $data = $request->validate(['fcm_token' => 'nullable|string']);
         $token = trim((string) ($data['fcm_token'] ?? ''));
         $request->user()->update(['fcm_token' => $token !== '' ? $token : null]);
-        
+
         \Log::info('FCM token updated', [
             'user_id' => $request->user()->id,
-            'token_prefix' => $token ? substr($token, 0, 12) . '...' : 'null',
+            'token_prefix' => $token ? substr($token, 0, 12).'...' : 'null',
         ]);
-        
+
         return response()->json(['message' => 'FCM Token updated']);
     }
 
     public function testPushNotification(Request $request)
     {
         $user = $request->user();
-        
-        if (!$user->fcm_token) {
+
+        if (! $user->fcm_token) {
             return response()->json([
                 'message' => 'No FCM token found. Please login again to register token.',
             ], 400);
         }
-        
-        \App\Jobs\SendPushNotification::dispatchSync(
+
+        SendPushNotification::dispatchSync(
             $user->id,
             'Test Notifikasi',
             'Ini adalah test push notification dari SILAGO. Jika kamu melihat ini, notifikasi berhasil!',
             ['type' => 'test', 'timestamp' => now()->toIso8601String()]
         );
-        
+
         return response()->json([
             'message' => 'Test notification sent. Check your device.',
-            'token_prefix' => substr($user->fcm_token, 0, 12) . '...',
+            'token_prefix' => substr($user->fcm_token, 0, 12).'...',
         ]);
     }
 

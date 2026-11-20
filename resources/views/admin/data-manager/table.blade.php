@@ -336,7 +336,7 @@
                                 $isRelation = isset($relationOptions[$field]);
                                 $isImage    = in_array($field, ['image_path', 'profile_photo', 'avatar']) || ($field === 'icon' && $table === 'categories');
                                 $isTextarea = in_array($field, ['description', 'specification', 'sell_reason', 'body', 'admin_note', 'cancel_note', 'message', 'suspend_reason', 'value', 'meta', 'note', 'banned_words', 'rejection_note', 'scan_note']);
-                                $isBoolean  = in_array($field, ['is_active', 'is_read', 'email_domain_verified', 'two_factor_enabled']);
+                                $isBoolean  = in_array($field, ['is_active', 'is_read', 'email_domain_verified']);
                                 $isDatetime = str_ends_with($field, '_at') || in_array($field, ['expires_at', 'scheduled_at', 'sent_at']);
                                 $isPassword = $field === 'password';
                                 $isEmail    = $field === 'email';

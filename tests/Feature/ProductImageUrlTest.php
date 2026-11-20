@@ -30,7 +30,6 @@ class ProductImageUrlTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Produk dengan gambar',
             'price' => 50000,
-            'stock' => 1,
             'status' => 'available',
             'verification_status' => 'verified',
         ]);
@@ -79,7 +78,6 @@ class ProductImageUrlTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Produk gambar database',
             'price' => 75000,
-            'stock' => 1,
             'status' => 'available',
             'verification_status' => 'verified',
         ]);
@@ -98,7 +96,7 @@ class ProductImageUrlTest extends TestCase
         ]);
         $image->data()->create(['data' => base64_encode($png)]);
 
-        $expectedUrl = '/media/product-images/' . $image->id;
+        $expectedUrl = '/media/product-images/'.$image->id;
 
         $this->actingAs($buyer, 'sanctum');
 
@@ -134,7 +132,6 @@ class ProductImageUrlTest extends TestCase
                 'description' => 'Deskripsi produk',
                 'condition' => 'Bekas',
                 'price' => 25000,
-                'stock' => 1,
                 'category_id' => $category->id,
                 'photos' => [
                     UploadedFile::fake()->image('foto.png', 40, 30),

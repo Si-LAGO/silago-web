@@ -64,7 +64,6 @@ paths:
                   max_photos: { type: integer, example: 5 }
                   maintenance_mode: { type: boolean }
                   listing_active_days: { type: integer, example: 30 }
-                  low_stock_threshold: { type: integer, example: 3 }
                   report_reasons:
                     type: array
                     items: { type: string }
@@ -196,22 +195,6 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { message: { type: string, example: "Logout berhasil" } } } } } }
         '401': { $ref: "#/components/responses/Unauthorized" }
-
-  /auth/forgot-password:
-    post:
-      tags: [Auth]
-      summary: Forgot password (belum implement)
-      security: []
-      responses:
-        '501': { description: Not implemented, content: { application/json: { schema: { type: object, properties: { message: { type: string, example: "Not implemented" } } } } } }
-
-  /auth/reset-password:
-    post:
-      tags: [Auth]
-      summary: Reset password (belum implement)
-      security: []
-      responses:
-        '501': { description: Not implemented, content: { application/json: { schema: { type: object, properties: { message: { type: string, example: "Not implemented" } } } } } }
 
   # ── Profile ──
   /me:
@@ -370,7 +353,7 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [name, condition, price, stock, category_id, photos]
+              required: [name, condition, price, category_id, photos]
               properties:
                 name: { type: string, maxLength: 150 }
                 description: { type: string, nullable: true }
@@ -379,7 +362,6 @@ paths:
                 completeness: { type: string, maxLength: 255, nullable: true }
                 sell_reason: { type: string, nullable: true }
                 price: { type: number, minimum: 1 }
-                stock: { type: integer, minimum: 1 }
                 category_id: { type: integer }
                 photos:
                   type: array
@@ -429,7 +411,6 @@ paths:
                 completeness: { type: string, maxLength: 255, nullable: true }
                 sell_reason: { type: string, nullable: true }
                 price: { type: number, minimum: 1 }
-                stock: { type: integer, minimum: 1 }
                 category_id: { type: integer }
                 photos:
                   type: array
@@ -675,7 +656,7 @@ paths:
   /offers/{offer}/accept:
     post:
       tags: [Offers]
-      summary: Terima penawaran (recipient only, kurangi stok, buat deal agreed)
+      summary: Terima penawaran (recipient only, buat deal agreed)
       operationId: acceptOffer
       parameters:
         - name: offer
@@ -813,7 +794,7 @@ paths:
   /deals/{deal}/cancel:
     post:
       tags: [Deals]
-      summary: Batalkan deal (buyer/seller, status agreed, kembalikan stok)
+      summary: Batalkan deal (buyer/seller, status agreed, produk kembali available)
       operationId: cancelDeal
       parameters:
         - $ref: "#/components/parameters/DealId"
@@ -1082,7 +1063,6 @@ components:
         completeness: { type: string, nullable: true }
         sell_reason: { type: string, nullable: true }
         price: { type: number }
-        stock: { type: integer }
         status: { type: string, enum: [available, hidden, sold, archived] }
         verification_status: { type: string, enum: [pending, verified, rejected] }
         rejection_note: { type: string, nullable: true, description: "Hanya owner" }
@@ -1124,7 +1104,6 @@ components:
         id: { type: integer }
         name: { type: string }
         price: { type: number }
-        stock: { type: integer }
         status: { type: string }
         verification_status: { type: string }
         condition: { type: string }
