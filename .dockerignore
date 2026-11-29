@@ -1,9 +1,12 @@
 node_modules
 vendor
 .env
-.env.local
-.env.production
-.env.testing
+.env.*
+!.env.example
+!.env.template
+dokploy.env
+dokploy.env.*
+!dokploy.env.example
 npm-debug.log
 yarn-error.log
 .DS_Store

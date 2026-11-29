@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class UserResource extends JsonResource
 {
@@ -27,7 +28,6 @@ class UserResource extends JsonResource
             'role' => $this->role,
             'status' => $this->status,
             'email_verified_at' => $this->email_verified_at,
-            'two_factor_enabled' => $this->two_factor_enabled,
             'email_domain_verified' => $this->email_domain_verified,
             'avatar_url' => $this->profile_photo ? Storage::url($this->profile_photo) : $this->avatar,
             'created_at' => $this->created_at,

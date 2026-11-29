@@ -100,7 +100,7 @@ DB_PASSWORD=
 
 ## Fitur
 
-- **Autentikasi**: register/login email, Google OAuth (domain `@mhs.polines.ac.id`), verifikasi email/OTP, forgot/reset password, logout, token Sanctum.
+- **Autentikasi**: register/login email, Google OAuth (domain `@mhs.polines.ac.id`), verifikasi email, logout, token Sanctum.
 - **Profil**: edit profil, foto, NIM, nomor WhatsApp opsional + kontrol visibilitas, ringkasan statistik, daftar ulasan.
 - **Marketplace**: katalog + filter/pencarian, detail produk, tambah/edit/hapus produk, perpanjang (`renew`), ubah status, favorit, lapor produk.
 - **Verifikasi & moderasi konten**: `ContentScanner` mencocokkan nama/deskripsi dengan daftar kata terlarang → `scan_result` = `safe`/`flagged` + `scan_note`.
@@ -108,14 +108,14 @@ DB_PASSWORD=
 - **Negosiasi**: penawaran (`offer`), counter offer, terima/tolak/tarik, aturan satu offer pending per percakapan, deal otomatis saat diterima.
 - **Transaksi**: QR completion dua arah, batalkan, nego ulang, ulasan, lapor transaksi.
 - **Notifikasi**: in-app + push FCM (opsional), purge internal via secret token.
-- **Panel admin**: dashboard, verifikasi barang, laporan, pengguna, stok barang, transaksi, kategori, titik COD, audit log, pengaturan.
+- **Panel admin**: dashboard, verifikasi barang, laporan, pengguna, barang, transaksi, kategori, titik COD, audit log, pengaturan.
 
 ## Alur dan Logika Bisnis
 
 ### Registrasi, autentikasi, dan sesi
 
 - Registrasi memvalidasi atribut pengguna, menyimpan password dalam bentuk hash, lalu membuat kode verifikasi email yang berlaku terbatas.
-- Login email/password dan Google menghasilkan token Sanctum untuk klien mobile. API juga memiliki endpoint verifikasi email/OTP dan reset password; tiap endpoint adalah langkah terpisah dan klien menggunakan alur yang dipanggil oleh versi aplikasinya.
+- Login email/password dan Google menghasilkan token Sanctum untuk klien mobile. API juga memiliki endpoint verifikasi email; tiap endpoint adalah langkah terpisah dan klien menggunakan alur yang dipanggil oleh versi aplikasinya.
 - Request privat harus membawa token Bearer. Middleware `user.active` menolak akun suspended dan mencabut token yang sedang digunakan.
 - Logout menghapus token Sanctum aktif dan melepas token FCM yang terdaftar pada akun.
 
@@ -263,11 +263,7 @@ Header terautentikasi: `Authorization: Bearer <token>` + `Accept: application/js
 | POST | `/auth/verify-email` | Verifikasi email |
 | POST | `/auth/resend-verification` | Kirim ulang verifikasi |
 | POST | `/auth/login` | Login email/password |
-| POST | `/auth/verify-otp` | Verifikasi OTP |
-| POST | `/auth/resend-otp` | Kirim ulang OTP |
 | POST | `/auth/login-google` | Login Google |
-| POST | `/auth/forgot-password` | Lupa password |
-| POST | `/auth/reset-password` | Reset password |
 | GET | `/categories` | Kategori publik |
 | POST | `/internal/chat/purge` | Cron purge chat (secret) |
 | POST | `/internal/notifications/purge` | Cron purge notifikasi (secret) |

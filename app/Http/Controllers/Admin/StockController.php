@@ -9,10 +9,11 @@ use App\Models\ProductImage;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
+use App\Services\ProductImageService;
 use App\Services\ProductLifecycleService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -22,6 +23,7 @@ class StockController extends Controller
         private readonly AuditLogService $auditLogService,
         private readonly ProductLifecycleService $productLifecycle,
         private readonly NotificationService $notificationService,
+        private readonly ProductImageService $imageService,
     ) {}
 
     public function index(Request $request): View
@@ -31,7 +33,7 @@ class StockController extends Controller
 
         // Menampilkan semua barang agar barang yang baru dibuat admin langsung muncul
         $query = Product::query();
-        
+
         $allCount = (clone $query)->count();
         $availableCount = (clone $query)->where('status', 'available')->count();
         $outCount = (clone $query)->where('status', 'sold')->count();
@@ -52,8 +54,8 @@ class StockController extends Controller
                 $searchLower = strtolower($search);
                 $q->where(function ($q) use ($searchLower) {
                     $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"])
-                      ->orWhereHas('seller', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
-                      ->orWhereHas('category', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]));
+                        ->orWhereHas('seller', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
+                        ->orWhereHas('category', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]));
                 });
             })
             ->latest('id')
@@ -103,19 +105,19 @@ class StockController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $rules = [
-            'seller_id'           => 'required|exists:users,id',
-            'category_id'         => 'required|exists:categories,id',
-            'name'                => 'required|string|max:150',
-            'price'               => 'required|numeric|min:0',
-            'condition'           => 'nullable|string|max:50',
-            'status'              => 'required|in:available,reserved,sold,hidden,archived',
+            'seller_id' => 'required|exists:users,id',
+            'category_id' => 'required|exists:categories,id',
+            'name' => 'required|string|max:150',
+            'price' => 'required|numeric|min:0',
+            'condition' => 'nullable|string|max:50',
+            'status' => 'required|in:available,reserved,sold,hidden,archived',
             'verification_status' => 'required|in:verified,pending,rejected',
-            'description'         => 'nullable|string',
-            'specification'       => 'nullable|string',
-            'completeness'        => 'nullable|string|max:100',
-            'sell_reason'         => 'nullable|string',
-            'photos'              => 'nullable|array|max:5',
-            'photos.*'            => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'description' => 'nullable|string',
+            'specification' => 'nullable|string',
+            'completeness' => 'nullable|string|max:100',
+            'sell_reason' => 'nullable|string',
+            'photos' => 'nullable|array|max:5',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
 
         $validator = validator(
@@ -130,14 +132,14 @@ class StockController extends Controller
         try {
             DB::transaction(function () use ($request, $validated) {
                 $productData = collect($validated)->except(['photos'])->all();
-                
+
                 foreach ($productData as $k => $v) {
-                    if ($v === '') $productData[$k] = null;
+                    if ($v === '') {
+                        $productData[$k] = null;
+                    }
                 }
 
-
-
-                $product = new Product();
+                $product = new Product;
                 $product->forceFill($productData)->save();
 
                 if ($request->hasFile('photos')) {
@@ -160,7 +162,7 @@ class StockController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menambahkan barang: ' . $e->getMessage());
+                ->with('error', 'Gagal menambahkan barang: '.$e->getMessage());
         }
     }
 
@@ -170,19 +172,19 @@ class StockController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $rules = [
-            'seller_id'           => 'required|exists:users,id',
-            'category_id'         => 'required|exists:categories,id',
-            'name'                => 'required|string|max:150',
-            'price'               => 'required|numeric|min:0',
-            'condition'           => 'nullable|string|max:50',
-            'status'              => 'required|in:available,reserved,sold,hidden,archived',
+            'seller_id' => 'required|exists:users,id',
+            'category_id' => 'required|exists:categories,id',
+            'name' => 'required|string|max:150',
+            'price' => 'required|numeric|min:0',
+            'condition' => 'nullable|string|max:50',
+            'status' => 'required|in:available,reserved,sold,hidden,archived',
             'verification_status' => 'required|in:verified,pending,rejected',
-            'description'         => 'nullable|string',
-            'specification'       => 'nullable|string',
-            'completeness'        => 'nullable|string|max:100',
-            'sell_reason'         => 'nullable|string',
-            'photos'              => 'nullable|array|max:5',
-            'photos.*'            => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'description' => 'nullable|string',
+            'specification' => 'nullable|string',
+            'completeness' => 'nullable|string|max:100',
+            'sell_reason' => 'nullable|string',
+            'photos' => 'nullable|array|max:5',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
 
         $validator = validator(
@@ -197,9 +199,11 @@ class StockController extends Controller
         try {
             DB::transaction(function () use ($request, $product, $validated) {
                 $productData = collect($validated)->except(['photos'])->all();
-                
+
                 foreach ($productData as $k => $v) {
-                    if ($v === '') $productData[$k] = null;
+                    if ($v === '') {
+                        $productData[$k] = null;
+                    }
                 }
 
                 $product->forceFill($productData)->save();
@@ -228,7 +232,7 @@ class StockController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui barang: ' . $e->getMessage());
+                ->with('error', 'Gagal memperbarui barang: '.$e->getMessage());
         }
     }
 
@@ -267,7 +271,7 @@ class StockController extends Controller
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus barang: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus barang: '.$e->getMessage());
         }
     }
 
@@ -275,30 +279,30 @@ class StockController extends Controller
     {
         return [
             'required' => ':attribute wajib diisi.',
-            'exists'   => ':attribute yang dipilih tidak valid atau tidak ditemukan.',
-            'min'      => ':attribute minimal :min.',
-            'numeric'  => ':attribute harus berupa angka.',
-            'integer'  => ':attribute harus berupa bilangan bulat.',
-            'image'    => ':attribute harus berupa file gambar.',
-            'mimes'    => ':attribute harus berformat :values.',
+            'exists' => ':attribute yang dipilih tidak valid atau tidak ditemukan.',
+            'min' => ':attribute minimal :min.',
+            'numeric' => ':attribute harus berupa angka.',
+            'integer' => ':attribute harus berupa bilangan bulat.',
+            'image' => ':attribute harus berupa file gambar.',
+            'mimes' => ':attribute harus berformat :values.',
         ];
     }
 
     private function customAttributes(): array
     {
         return [
-            'seller_id'           => 'Penjual',
-            'category_id'         => 'Kategori Barang',
-            'name'                => 'Nama Barang',
-            'price'               => 'Harga Barang',
-            'condition'           => 'Kondisi Barang',
-            'status'              => 'Status Barang',
+            'seller_id' => 'Penjual',
+            'category_id' => 'Kategori Barang',
+            'name' => 'Nama Barang',
+            'price' => 'Harga Barang',
+            'condition' => 'Kondisi Barang',
+            'status' => 'Status Barang',
             'verification_status' => 'Status Verifikasi',
-            'description'         => 'Deskripsi',
-            'specification'       => 'Spesifikasi',
-            'completeness'        => 'Kelengkapan',
-            'sell_reason'         => 'Alasan Dijual',
-            'photos'              => 'Foto Barang',
+            'description' => 'Deskripsi',
+            'specification' => 'Spesifikasi',
+            'completeness' => 'Kelengkapan',
+            'sell_reason' => 'Alasan Dijual',
+            'photos' => 'Foto Barang',
         ];
     }
 }

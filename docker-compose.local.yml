@@ -1,0 +1,5 @@
+# Local-only override for testing. Dokploy should use docker-compose.yml alone.
+services:
+  app:
+    ports:
+      - "8080:80"

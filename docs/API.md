@@ -152,9 +152,6 @@ Body `login|email|nim` + `password` + `?fcm_token`. Rate limit `login:{ip}` 5/mi
 Auth required. `currentAccessToken()->delete()`
 → 200 `{message:"Logout berhasil"}`
 
-#### POST /auth/forgot-password, POST /auth/reset-password
-→ 501 `{message:"Not implemented"}`
-
 ---
 
 ### 3. Profile

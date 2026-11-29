@@ -12,6 +12,9 @@
 .env.production
 !.env.example
 !.env.template
+dokploy.env
+dokploy.env.*
+!dokploy.env.example
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

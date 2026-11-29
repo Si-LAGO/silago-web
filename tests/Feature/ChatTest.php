@@ -16,7 +16,9 @@ class ChatTest extends TestCase
     use RefreshDatabase;
 
     private User $seller;
+
     private User $buyer;
+
     private Product $product;
 
     protected function setUp(): void
@@ -36,7 +38,6 @@ class ChatTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Sepatu New Balance',
             'price' => 100000,
-            'stock' => 2,
             'status' => 'available',
             'verification_status' => 'verified',
         ]);
@@ -159,7 +160,7 @@ class ChatTest extends TestCase
             'sender_id' => $this->seller->id,
         ]);
 
-        $this->assertSame(1, $this->product->fresh()->stock);
+        $this->assertSame('reserved', $this->product->fresh()->status);
 
         $this->actingAs($this->buyer, 'sanctum');
 
@@ -390,12 +391,12 @@ class ChatTest extends TestCase
             ->assertJsonPath('count', 0);
     }
 
-    public function test_cancel_deal_restores_stock_and_creates_system_message(): void
+    public function test_cancel_deal_restores_product_availability_and_creates_system_message(): void
     {
         [$conversation, $deal] = $this->createAgreedDeal();
-        $this->product->update(['stock' => 1, 'status' => 'available']);
+        $this->product->update(['status' => 'reserved']);
 
-        $this->actingAs($this->seller, 'sanctum');
+        $this->actingAs($this->buyer, 'sanctum');
 
         $this->postJson("/api/v1/deals/{$deal->id}/cancel", [
             'note' => 'Pembeli berubah pikiran.',
@@ -404,20 +405,20 @@ class ChatTest extends TestCase
         $this->assertDatabaseHas('marketplace_deals', [
             'id' => $deal->id,
             'status' => 'cancelled',
-            'cancelled_by' => $this->seller->id,
+            'cancelled_by' => $this->buyer->id,
         ]);
 
-        $this->assertSame(2, $this->product->fresh()->stock);
+        $this->assertSame('available', $this->product->fresh()->status);
 
         $this->assertDatabaseHas('messages', [
             'conversation_id' => $conversation->id,
             'type' => 'system',
-            'message' => 'Transaksi dibatalkan. Alasan: Pembeli berubah pikiran.',
+            'message' => 'Kesepakatan deal dibatalkan. Alasan: Pembeli berubah pikiran.',
         ]);
 
         $this->assertDatabaseHas('notifications', [
-            'user_id' => $this->buyer->id,
-            'type' => 'transaksi_dibatalkan',
+            'user_id' => $this->seller->id,
+            'type' => 'deal_cancelled',
         ]);
     }
 

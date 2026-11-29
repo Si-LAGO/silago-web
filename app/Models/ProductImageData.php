@@ -9,6 +9,12 @@ class ProductImageData extends Model
 {
     protected $table = 'product_image_data';
 
+    protected $primaryKey = 'product_image_id';
+
+    public $incrementing = false;
+
+    protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -16,9 +22,6 @@ class ProductImageData extends Model
         'data',
     ];
 
-    /**
-     * Jangan pernah kirim base64 gambar lewat JSON API.
-     */
     protected $hidden = [
         'data',
     ];
