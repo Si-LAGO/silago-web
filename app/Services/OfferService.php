@@ -145,6 +145,9 @@ class OfferService
     public function acceptOffer(Message $offer, int $acceptorId, int $quantity = 1): MarketplaceDeal
     {
         return DB::transaction(function () use ($offer, $acceptorId, $quantity) {
+            /** @var Conversation $conversation */
+            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
+
             /** @var Message $offer */
             $offer = Message::lockForUpdate()->findOrFail($offer->id);
 
@@ -159,9 +162,6 @@ class OfferService
             if ((int) $offer->sender_id === $acceptorId) {
                 throw new \RuntimeException('Kamu tidak dapat menerima penawaran sendiri.', 403);
             }
-
-            /** @var Conversation $conversation */
-            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
 
             if ($conversation->buyer_id !== $acceptorId && $conversation->seller_id !== $acceptorId) {
                 throw new \RuntimeException('Kamu bukan peserta percakapan ini.', 403);
@@ -250,6 +250,8 @@ class OfferService
     public function rejectOffer(Message $offer, int $rejectorId, ?string $reason = null): void
     {
         DB::transaction(function () use ($offer, $rejectorId, $reason) {
+            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
+
             /** @var Message $offer */
             $offer = Message::lockForUpdate()->findOrFail($offer->id);
 
@@ -262,8 +264,6 @@ class OfferService
             }
 
             $offer->update(['offer_status' => 'rejected']);
-
-            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
 
             $body = 'Penawaran '.$this->rupiah((float) $offer->offer_price).' ditolak.';
             $trimmedReason = $reason !== null ? trim($reason) : '';
@@ -283,6 +283,8 @@ class OfferService
     public function cancelOffer(Message $offer, int $senderId): void
     {
         DB::transaction(function () use ($offer, $senderId) {
+            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
+
             /** @var Message $offer */
             $offer = Message::lockForUpdate()->findOrFail($offer->id);
 
@@ -299,8 +301,6 @@ class OfferService
             }
 
             $offer->update(['offer_status' => 'withdrawn']);
-
-            $conversation = Conversation::lockForUpdate()->findOrFail($offer->conversation_id);
             $this->createSystemMessage(
                 $conversation,
                 $senderId,

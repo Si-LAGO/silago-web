@@ -16,7 +16,7 @@ class ProductResource extends JsonResource
     {
         $user = $request->user();
         $isOwner = $user && $user->id === $this->seller_id;
-        $isStaff = $user && $user->role === 'staff'; // Asumsi role staff
+        $isAdmin = $user && $user->role === 'admin';
 
         return [
             'id' => $this->id,
@@ -33,9 +33,9 @@ class ProductResource extends JsonResource
             // Rejection note hanya untuk pemilik barang
             'rejection_note' => $this->when($isOwner, $this->rejection_note),
             
-            // Scan result & note hanya untuk staf
-            'scan_result' => $this->when($isStaff, $this->scan_result),
-            'scan_note' => $this->when($isStaff, $this->scan_note),
+            // Scan result & note hanya untuk admin
+            'scan_result' => $this->when($isAdmin, $this->scan_result),
+            'scan_note' => $this->when($isAdmin, $this->scan_note),
             
             'expires_at' => $this->expires_at,
             'created_at' => $this->created_at,
@@ -81,6 +81,9 @@ class ProductResource extends JsonResource
             }),
             
             'is_favorited' => $this->when($user !== null, function () use ($user) {
+                if (isset($this->is_favorited)) {
+                    return (bool) $this->is_favorited;
+                }
                 // Cek dari relasi yang di-load atau query db
                 if ($this->relationLoaded('favorites')) {
                     return $this->favorites->contains('user_id', $user->id);

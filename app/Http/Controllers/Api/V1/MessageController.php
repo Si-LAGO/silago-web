@@ -29,7 +29,7 @@ class MessageController extends Controller
         }
 
         $query = $conversation->messages();
-        $limit = (int) $request->input('limit', 30);
+        $limit = max(1, min((int) $request->input('limit', 30), 100));
 
         if ($request->filled('after_id')) {
             // Polling: pesan baru setelah id terakhir, urut naik.
@@ -157,7 +157,10 @@ class MessageController extends Controller
         
         $timestamp = now()->timestamp;
         $hash = Str::random(12);
-        $ext = $file->getClientOriginalExtension();
+        $ext = strtolower($file->extension() ?: 'jpg');
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
         
         $filename = "{$timestamp}-{$hash}.{$ext}";
         $fullPath = "{$dir}/{$filename}";

@@ -17,7 +17,6 @@ class DealService
 {
     public function __construct(
         private NotificationService $notif,
-        private SettingService $settings,
     ) {}
 
     /**
@@ -26,23 +25,32 @@ class DealService
      */
     public function generateQr(MarketplaceDeal $deal): array
     {
-        $token = Str::random(64);
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $expires = now()->addMinutes(5);
+        return DB::transaction(function () use ($deal) {
+            /** @var MarketplaceDeal $locked */
+            $locked = MarketplaceDeal::lockForUpdate()->findOrFail($deal->id);
 
-        $deal->update([
-            'completion_token_hash' => hash('sha256', $token),
-            'completion_code_hash' => hash('sha256', $code),
-            'completion_token_expires_at' => $expires,
-            'completion_attempts' => 0,
-            'completion_locked_until' => null,
-        ]);
+            if ($locked->status !== 'agreed') {
+                throw new \RuntimeException('Status deal tidak valid.', 409);
+            }
 
-        return [
-            'token' => $token,
-            'code' => $code,
-            'expires_at' => $expires->toIso8601String(),
-        ];
+            $token = Str::random(64);
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $expires = now()->addMinutes(5);
+
+            $locked->update([
+                'completion_token_hash' => hash('sha256', $token),
+                'completion_code_hash' => hash('sha256', $code),
+                'completion_token_expires_at' => $expires,
+                'completion_attempts' => 0,
+                'completion_locked_until' => null,
+            ]);
+
+            return [
+                'token' => $token,
+                'code' => $code,
+                'expires_at' => $expires->toIso8601String(),
+            ];
+        });
     }
 
     /**

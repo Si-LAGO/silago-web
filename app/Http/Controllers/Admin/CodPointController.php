@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CodPoint;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -14,10 +15,9 @@ class CodPointController extends Controller
 {
     public function __construct(private readonly AuditLogService $auditLogService) {}
 
-    public function index(): View
+    public function index(): RedirectResponse
     {
-        $codPoints = CodPoint::latest()->paginate(10);
-        return view('admin.cod_points.index', compact('codPoints'));
+        return redirect()->route('admin.categories.index');
     }
 
     public function store(Request $request): RedirectResponse
@@ -42,6 +42,8 @@ class CodPointController extends Controller
 
                 $this->auditLogService->logSystem('Tambah titik COD', $codPoint->name);
             });
+
+            Cache::forget('api:cod_points');
 
             return back()->with('success', 'Titik COD berhasil ditambahkan.');
         } catch (\Exception $e) {
@@ -70,6 +72,8 @@ class CodPointController extends Controller
 
                 $this->auditLogService->logSystem('Ubah titik COD', $codPoint->name);
             });
+
+            Cache::forget('api:cod_points');
 
             return back()->with('success', 'Titik COD berhasil diperbarui.');
         } catch (\Exception $e) {

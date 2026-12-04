@@ -26,21 +26,26 @@ class ReviewController extends Controller
             ], 403);
         }
 
-        $exists = $deal->reviews()->where('reviewer_id', $userId)->exists();
-        if ($exists) {
-            return response()->json(['message' => 'Anda sudah memberikan ulasan untuk deal ini.'], 409);
-        }
-
         $revieweeId = $deal->seller_id;
 
         $review = DB::transaction(function () use ($request, $deal, $userId, $revieweeId) {
-            return $deal->reviews()->create([
+            $lockedDeal = MarketplaceDeal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedDeal->reviews()->where('reviewer_id', $userId)->exists()) {
+                return null;
+            }
+
+            return $lockedDeal->reviews()->create([
                 'reviewer_id' => $userId,
                 'reviewee_id' => $revieweeId,
                 'rating' => $request->rating,
                 'comment' => $request->comment,
             ]);
         });
+
+        if (! $review) {
+            return response()->json(['message' => 'Anda sudah memberikan ulasan untuk deal ini.'], 409);
+        }
 
         $notificationService->reviewReceived(
             $revieweeId,

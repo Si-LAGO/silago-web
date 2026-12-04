@@ -32,6 +32,12 @@ class ConversationController extends Controller
                 'lastMessage',
                 'latestDeal',
                 'latestOffer',
+            ])
+            ->withCount([
+                'messages as unread_count' => function ($q) use ($userId) {
+                    $q->where('sender_id', '!=', $userId)
+                      ->whereNull('read_at');
+                },
             ]);
 
         if ($request->filled('q')) {
@@ -93,7 +99,7 @@ class ConversationController extends Controller
     {
         $userId = $request->user()->id;
 
-        Message::query()
+        $updated = Message::query()
             ->where('sender_id', '!=', $userId)
             ->whereNull('read_at')
             ->whereHas('conversation', function ($query) use ($userId) {
@@ -104,7 +110,10 @@ class ConversationController extends Controller
             })
             ->update(['read_at' => now()]);
 
-        return response()->json(['message' => 'Semua pesan ditandai sudah dibaca.']);
+        return response()->json([
+            'message' => 'Semua pesan ditandai sudah dibaca.',
+            'count' => $updated,
+        ]);
     }
 
     public function store(Request $request, Product $product)
@@ -127,6 +136,15 @@ class ConversationController extends Controller
             'seller_id' => $product->seller_id,
         ]);
 
+        $conversation->load([
+            'product.images',
+            'buyer',
+            'seller',
+            'lastMessage',
+            'latestDeal',
+            'latestOffer',
+        ]);
+
         return (new ConversationResource($conversation))->response()->setStatusCode(200);
     }
 
@@ -143,8 +161,14 @@ class ConversationController extends Controller
             'product.images',
             'buyer',
             'seller',
+            'lastMessage',
             'latestOffer',
             'latestDeal',
+        ])->loadCount([
+            'messages as unread_count' => function ($q) use ($userId) {
+                $q->where('sender_id', '!=', $userId)
+                  ->whereNull('read_at');
+            },
         ]);
 
         $lastOffer = $conversation->latestOffer;
@@ -157,7 +181,16 @@ class ConversationController extends Controller
             ->latest('id')
             ->first();
 
-        $latestDeal = $conversation->latestDeal;
+        if ($activeDeal) {
+            $activeDeal->load(['product.images', 'buyer', 'seller']);
+        }
+        if ($latestDeal) {
+            if ($activeDeal && $activeDeal->id === $latestDeal->id) {
+                $latestDeal = $activeDeal;
+            } else {
+                $latestDeal->load(['product.images', 'buyer', 'seller']);
+            }
+        }
 
         return response()->json([
             'data' => [
@@ -166,10 +199,10 @@ class ConversationController extends Controller
                     ? (new MessageResource($lastOffer))->resolve($request)
                     : null,
                 'active_deal' => $activeDeal
-                    ? (new DealResource($activeDeal->load(['product', 'buyer', 'seller'])))->resolve($request)
+                    ? (new DealResource($activeDeal))->resolve($request)
                     : null,
                 'latest_deal' => $latestDeal
-                    ? (new DealResource($latestDeal->load(['product', 'buyer', 'seller'])))->resolve($request)
+                    ? (new DealResource($latestDeal))->resolve($request)
                     : null,
             ],
         ]);

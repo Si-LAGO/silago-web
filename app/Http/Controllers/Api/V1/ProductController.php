@@ -24,10 +24,15 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
+        $userId = $request->user()?->id;
+
         $query = Product::query()
             ->with(['seller', 'category', 'images' => function ($q) {
                 $q->orderBy('sort_order', 'asc');
-            }, 'favorites'])
+            }])
+            ->when($userId !== null, function ($q) use ($userId) {
+                $q->withExists(['favorites as is_favorited' => fn ($fq) => $fq->where('user_id', $userId)]);
+            })
             ->where('status', 'available')
             ->where('verification_status', 'verified')
             ->whereHas('seller', function ($q) {
@@ -74,16 +79,26 @@ class ProductController extends Controller
     {
         $user = $request->user();
         $isOwner = $user && $user->id === $product->seller_id;
-        
-        $isVisible = ($product->status === 'available' && $product->verification_status === 'verified' && ($product->expires_at === null || $product->expires_at > now())) || $isOwner;
-
-        if (!$isVisible) {
-            abort(404, 'Produk tidak ditemukan atau tidak tersedia.');
-        }
 
         $product->load(['seller', 'category', 'images' => function ($q) {
             $q->orderBy('sort_order', 'asc');
-        }, 'favorites']);
+        }]);
+
+        $sellerActive = $product->seller && $product->seller->status !== 'suspended';
+        $isVisible = (
+            $sellerActive
+            && $product->status === 'available'
+            && $product->verification_status === 'verified'
+            && ($product->expires_at === null || $product->expires_at > now())
+        ) || $isOwner;
+
+        if (! $isVisible) {
+            abort(404, 'Produk tidak ditemukan atau tidak tersedia.');
+        }
+
+        if ($user) {
+            $product->loadExists(['favorites as is_favorited' => fn ($q) => $q->where('user_id', $user->id)]);
+        }
 
         return new ProductResource($product);
     }
@@ -291,7 +306,15 @@ class ProductController extends Controller
 
         $wasSold = $product->status === 'sold';
 
-        $product = $lifecycle->updateStatus($product, $data['status']);
+        try {
+            $product = $lifecycle->updateStatus($product, $data['status']);
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            return response()->json(
+                ['message' => $e->getMessage()],
+                ($code >= 400 && $code < 600) ? $code : 409,
+            );
+        }
 
         // Jual lagi barang yang sudah terjual: segarkan masa tayang agar
         // kembali muncul di etalase.
@@ -301,7 +324,8 @@ class ProductController extends Controller
             $product->save();
         }
 
-        $product->load(['seller', 'category', 'images', 'favorites']);
+        $product->load(['seller', 'category', 'images' => fn ($q) => $q->orderBy('sort_order', 'asc')]);
+        $product->loadExists(['favorites as is_favorited' => fn ($q) => $q->where('user_id', $request->user()->id)]);
 
         return (new ProductResource($product))->additional([
             'message' => 'Status barang berhasil diperbarui.',
@@ -313,11 +337,14 @@ class ProductController extends Controller
      */
     public function myProducts(Request $request)
     {
+        $userId = $request->user()->id;
+
         $query = Product::query()
             ->with(['category', 'images' => function ($q) {
                 $q->orderBy('sort_order', 'asc');
             }])
-            ->where('seller_id', $request->user()->id);
+            ->withExists(['favorites as is_favorited' => fn ($q) => $q->where('user_id', $userId)])
+            ->where('seller_id', $userId);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

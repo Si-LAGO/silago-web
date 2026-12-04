@@ -60,34 +60,40 @@ class ProductLifecycleService
 
             $conversations = Conversation::query()
                 ->where('product_id', $locked->id)
-                ->get();
+                ->get(['id', 'buyer_id', 'seller_id']);
 
-            foreach ($conversations as $conversation) {
-                $pendingIds = Message::query()
-                    ->where('conversation_id', $conversation->id)
+            if ($conversations->isNotEmpty()) {
+                $conversationMap = $conversations->keyBy('id');
+                $pendingMessages = Message::query()
+                    ->whereIn('conversation_id', $conversationMap->keys())
                     ->where('type', 'offer')
                     ->where('offer_status', 'pending')
                     ->lockForUpdate()
-                    ->pluck('id');
+                    ->get(['id', 'conversation_id']);
 
-                if ($pendingIds->isEmpty()) {
-                    continue;
-                }
+                if ($pendingMessages->isNotEmpty()) {
+                    Message::whereIn('id', $pendingMessages->pluck('id'))->update([
+                        'offer_status' => 'rejected',
+                    ]);
 
-                Message::whereIn('id', $pendingIds)->update([
-                    'offer_status' => 'rejected',
-                ]);
+                    foreach ($pendingMessages->pluck('conversation_id')->unique() as $convId) {
+                        $conversation = $conversationMap->get($convId);
+                        if (! $conversation) {
+                            continue;
+                        }
 
-                foreach ([$conversation->buyer_id, $conversation->seller_id] as $userId) {
-                    if ($userId === null || (int) $userId === (int) $actorId) {
-                        continue;
+                        foreach ([$conversation->buyer_id, $conversation->seller_id] as $userId) {
+                            if ($userId === null || (int) $userId === (int) $actorId) {
+                                continue;
+                            }
+
+                            $key = $userId.'|'.$conversation->id;
+                            $recipients[$key] = [
+                                'user_id' => (int) $userId,
+                                'conversation_id' => (int) $conversation->id,
+                            ];
+                        }
                     }
-
-                    $key = $userId.'|'.$conversation->id;
-                    $recipients[$key] = [
-                        'user_id' => (int) $userId,
-                        'conversation_id' => (int) $conversation->id,
-                    ];
                 }
             }
 
@@ -106,6 +112,13 @@ class ProductLifecycleService
 
         if (! in_array($status, self::SELLER_STATUSES, true)) {
             throw new \RuntimeException('Status barang tidak valid.', 422);
+        }
+
+        if ($this->hasActiveDeal($product->id)) {
+            throw new \RuntimeException(
+                'Tidak dapat mengubah status barang karena masih ada transaksi aktif.',
+                409,
+            );
         }
 
         $product->status = $status;

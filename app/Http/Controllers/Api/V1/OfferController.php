@@ -48,20 +48,6 @@ class OfferController extends Controller
             ], 409);
         }
 
-        if ($product->verification_status !== 'verified' || $product->status !== 'available') {
-            return response()->json(['message' => 'Produk sudah tidak tersedia untuk ditawar.'], 409);
-        }
-
-        $hasActiveDeal = MarketplaceDeal::where('conversation_id', $conversation->id)
-            ->whereIn('status', ['agreed', 'completed'])
-            ->exists();
-
-        if ($hasActiveDeal) {
-            return response()->json([
-                'message' => 'Percakapan ini sudah memiliki kesepakatan. Gunakan Nego Ulang dari kartu deal.',
-            ], 409);
-        }
-
         try {
             $offer = $offerService->createOffer(
                 conversation: $conversation,
@@ -111,23 +97,13 @@ class OfferController extends Controller
             $notificationService->dealAgreed($deal->buyer_id, $deal);
             $notificationService->dealAgreed($deal->seller_id, $deal);
 
-            return (new DealResource($deal))->response()->setStatusCode(201);
-        } catch (\Exception $e) {
+            return (new DealResource($deal->load(['product.images', 'buyer', 'seller', 'reviews:id,marketplace_deal_id,reviewer_id'])))->response()->setStatusCode(201);
+        } catch (\RuntimeException $e) {
             $code = $e->getCode() ?: 400;
             return response()->json(['message' => $e->getMessage()], $code >= 400 && $code < 600 ? $code : 400);
-        }
-    }
-
-    public function withdraw(Request $request, Message $offer, OfferService $offerService)
-    {
-        $userId = $request->user()->id;
-
-        try {
-            $offerService->withdrawOffer($offer, $userId);
-            return response()->json(['message' => 'Offer withdrawn'], 200);
-        } catch (\Exception $e) {
-            $code = $e->getCode() ?: 400;
-            return response()->json(['message' => $e->getMessage()], $code >= 400 && $code < 600 ? $code : 400);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal menyetujui penawaran: '.$e->getMessage());
+            return response()->json(['message' => 'Gagal memproses penawaran.'], 500);
         }
     }
 
@@ -152,19 +128,18 @@ class OfferController extends Controller
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
-
         try {
             $offerService->rejectOffer($offer, $userId, $validated['reason'] ?? null);
 
             $notificationService->offerRejected($offer->sender_id, $conversation, $offer);
 
             return response()->json(['message' => 'Penawaran ditolak.'], 200);
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             $code = $e->getCode() ?: 400;
             return response()->json(['message' => $e->getMessage()], $code >= 400 && $code < 600 ? $code : 400);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal menolak penawaran: '.$e->getMessage());
+            return response()->json(['message' => 'Gagal menolak penawaran.'], 500);
         }
     }
 

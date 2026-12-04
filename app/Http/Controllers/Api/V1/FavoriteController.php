@@ -14,17 +14,21 @@ class FavoriteController extends Controller
     public function index(Request $request)
     {
         $favorites = $request->user()->favorites()
+            ->whereHas('product')
             ->with(['product.images' => function ($q) {
                 $q->orderBy('sort_order', 'asc');
             }, 'product.category', 'product.seller'])
             ->latest('id') // karena updated_at null
             ->paginate(15);
-            
-        // Ubah dari model Favorite ke format ProductListResource
+
+        // Ubah dari model Favorite ke format ProductListResource dan tandai sudah difavoritkan
         $products = $favorites->getCollection()->map(function ($favorite) {
-            return $favorite->product;
+            $product = $favorite->product;
+            $product->setAttribute('is_favorited', true);
+
+            return $product;
         });
-        
+
         $favorites->setCollection($products);
 
         return \App\Http\Resources\ProductListResource::collection($favorites);
