@@ -60,8 +60,12 @@
 </head>
 
 @php
-    $pendingReportsCount = \App\Models\Report::where('status', 'pending')->count();
-    $pendingVerificationCount = \App\Models\Product::where('verification_status', 'pending')->count();
+    $navCounts = \Illuminate\Support\Facades\Cache::remember('admin:nav_counts', 30, fn () => [
+        'reports' => \App\Models\Report::where('status', 'pending')->count(),
+        'verifications' => \App\Models\Product::where('verification_status', 'pending')->count(),
+    ]);
+    $pendingReportsCount = $navCounts['reports'];
+    $pendingVerificationCount = $navCounts['verifications'];
     $totalPendingNotif = $pendingReportsCount + $pendingVerificationCount;
 
     $menuGroups = [
@@ -256,7 +260,7 @@
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="opacity-0 -translate-y-1"
                          x-transition:enter-end="opacity-100 translate-y-0"
-                         class="absolute right-0 z-50 mt-2 w-[330px] overflow-hidden rounded-lg
+                         class="absolute right-0 z-50 mt-2 w-[min(330px,calc(100vw-2rem))] overflow-hidden rounded-lg
                                 border border-line bg-white shadow-lift">
 
                         <div class="flex items-center justify-between border-b border-line px-4 py-2.5">

@@ -24,19 +24,19 @@
     $hasPending = ($pendingReports ?? 0) > 0;
 @endphp
 
-<div class="space-y-5">
+<div class="space-y-5 sm:space-y-6">
 
     {{-- Page header --}}
-    <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
             <h1 class="text-[22px] font-extrabold leading-tight tracking-[-0.5px] text-ink">Dashboard</h1>
             <p class="mt-1 text-sm text-muted">Ringkasan aktivitas dan moderasi SILAGO</p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             @if(($pendingVerifications ?? 0) > 0)
                 <a href="{{ route('admin.verification.index', ['status' => 'pending']) }}"
-                   class="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-2.5 py-1.5
+                   class="inline-flex items-center justify-center gap-1.5 rounded-md bg-amber-500 px-3 py-2
                           text-[11px] font-bold uppercase tracking-[0.4px] text-white
                           transition hover:bg-amber-600">
                     {{ $pendingVerifications }} menunggu verifikasi
@@ -44,7 +44,7 @@
             @endif
             @if($hasPending)
                 <a href="{{ route('admin.reports.index', ['status' => 'pending']) }}"
-                   class="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1.5
+                   class="inline-flex items-center justify-center gap-1.5 rounded-md bg-red-600 px-3 py-2
                           text-[11px] font-bold uppercase tracking-[0.4px] text-white
                           transition hover:bg-red-700">
                     {{ $pendingReports }} laporan perlu tindakan
@@ -54,15 +54,14 @@
     </div>
 
     {{-- Stat cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
 
         {{-- Total pengguna --}}
-        <div class="group rounded-xl border border-line bg-white p-5 shadow-card
-                    transition duration-200 hover:border-slate-300 hover:shadow-lift">
+        <div class="rounded-xl border border-line bg-white p-4 shadow-card transition-colors hover:border-slate-300 sm:p-5">
             <div class="flex items-start justify-between">
-                <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Total Pengguna</p>
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <p class="text-xs font-semibold text-muted">Total pengguna</p>
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
                 </span>
@@ -74,12 +73,11 @@
         </div>
 
         {{-- Barang aktif --}}
-        <div class="group rounded-xl border border-line bg-white p-5 shadow-card
-                    transition duration-200 hover:border-slate-300 hover:shadow-lift">
+        <div class="rounded-xl border border-line bg-white p-4 shadow-card transition-colors hover:border-slate-300 sm:p-5">
             <div class="flex items-start justify-between">
-                <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Barang Aktif</p>
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <p class="text-xs font-semibold text-muted">Barang aktif</p>
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
                 </span>
@@ -91,12 +89,11 @@
         </div>
 
         {{-- Transaksi hari ini --}}
-        <div class="group rounded-xl border border-line bg-white p-5 shadow-card
-                    transition duration-200 hover:border-slate-300 hover:shadow-lift">
+        <div class="rounded-xl border border-line bg-white p-4 shadow-card transition-colors hover:border-slate-300 sm:p-5">
             <div class="flex items-start justify-between">
-                <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Transaksi Hari Ini</p>
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                    <svg class="h-[26px] w-[26px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <p class="text-xs font-semibold text-muted">Transaksi hari ini</p>
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/>
                     </svg>
                 </span>
@@ -108,8 +105,7 @@
         </div>
 
         {{-- Laporan --}}
-        <div class="group relative overflow-hidden rounded-xl border border-line bg-white p-5 shadow-card
-                    transition duration-200 hover:border-slate-300 hover:shadow-lift
+        <div class="relative overflow-hidden rounded-xl border border-line bg-white p-4 shadow-card transition-colors hover:border-slate-300 sm:p-5
                     {{ $hasPending ? 'border-l-[3px] border-l-red-500' : '' }}">
             <div class="flex items-start justify-between">
                 <p class="text-[11px] font-bold uppercase tracking-[0.7px] text-faint">Laporan Belum Ditangani</p>
@@ -130,18 +126,18 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+    <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
 
         {{-- Recent reports --}}
-        <div class="overflow-hidden rounded-xl border border-line bg-white shadow-card xl:col-span-2">
+        <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-card xl:col-span-2">
 
-            <div class="flex items-center justify-between border-b border-line px-5 py-4">
+            <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
                 <div>
                     <h3 class="text-[15px] font-bold tracking-[-0.2px] text-ink">Laporan Terbaru</h3>
                     <p class="mt-0.5 text-xs text-muted">Laporan pelanggaran yang belum ditangani</p>
                 </div>
                 <a href="{{ route('admin.reports.index') }}"
-                   class="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1.5
+                   class="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2.5 py-2 sm:py-1.5
                           text-[10px] font-bold uppercase tracking-[0.5px] text-muted
                           transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700">
                     Lihat semua
@@ -151,7 +147,38 @@
                 </a>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Compact cards on phones; full table from tablet widths upward. --}}
+            <div class="divide-y divide-line sm:hidden">
+                @forelse($recentReports ?? [] as $report)
+                    @php
+                        $reporter = $report->reporter;
+                        $product = $report->product;
+                        $st = $statusStyle[$report->status] ?? ['label' => ucfirst($report->status ?? '-'), 'class' => 'border-slate-200 bg-slate-100 text-slate-600'];
+                    @endphp
+                    <article class="space-y-3 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-ink">{{ $product->name ?? ($report->reportedUser->name ?? 'Target tidak tersedia') }}</p>
+                                <p class="mt-1 truncate text-xs text-muted">{{ $reporter->name ?? 'User' }} <span class="text-faint">· {{ $report->created_at ? $report->created_at->diffForHumans() : '-' }}</span></p>
+                            </div>
+                            <span class="shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold {{ $st['class'] }}">{{ $st['label'] }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                            <p class="min-w-0 truncate text-xs text-muted">{{ $reasonLabel[$report->reason] ?? \Illuminate\Support\Str::headline($report->reason ?? '-') }}</p>
+                            <a href="{{ route('admin.reports.index', ['q' => $report->id]) }}" class="shrink-0 rounded-md border border-line px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
+                                {{ in_array($report->status, ['resolved', 'dismissed']) ? 'Lihat' : 'Tinjau' }}
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <div class="px-5 py-10 text-center">
+                        <p class="text-sm font-semibold text-muted">Belum ada laporan</p>
+                        <p class="mt-1 text-xs text-faint">Semua laporan sudah ditangani.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="w-full text-left">
                     <thead class="border-b border-line bg-slate-50/70">
                         <tr>
@@ -261,19 +288,21 @@
             </div>
 
             @if(isset($recentReports) && method_exists($recentReports, 'links'))
-                <div class="border-t border-line px-5 py-3">
+                <div class="border-t border-line px-4 py-3 sm:px-5">
                     {{ $recentReports->links() }}
                 </div>
             @endif
         </div>
 
         {{-- Chart --}}
-        <div class="rounded-xl border border-line bg-white p-5 shadow-card">
+        <div class="min-w-0 rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div class="mb-4">
                 <h3 class="text-[15px] font-bold tracking-[-0.2px] text-ink">Transaksi 7 Hari</h3>
                 <p class="mt-0.5 text-xs text-muted">Jumlah transaksi per hari</p>
             </div>
-            <canvas id="transactionChart" height="220"></canvas>
+            <div class="relative h-52 sm:h-60">
+                <canvas id="transactionChart"></canvas>
+            </div>
         </div>
     </div>
 </div>
@@ -299,6 +328,7 @@
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
                     tooltip: {
