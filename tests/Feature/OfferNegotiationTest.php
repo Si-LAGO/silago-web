@@ -8,14 +8,14 @@ use App\Models\MarketplaceDeal;
 use App\Models\Message;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class OfferNegotiationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     /**
      * @return array{0: User, 1: User, 2: Conversation, 3: MarketplaceDeal, 4: Message}

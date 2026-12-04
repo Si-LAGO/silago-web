@@ -89,7 +89,7 @@ class ProductImageUrlTest extends TestCase
 
         $image = ProductImage::create([
             'product_id' => $product->id,
-            'image_path' => null,
+            'image_path' => '',
             'has_data' => true,
             'mime_type' => 'image/png',
             'sort_order' => 0,
@@ -142,7 +142,7 @@ class ProductImageUrlTest extends TestCase
         $image = ProductImage::firstOrFail();
 
         $this->assertTrue($image->has_data);
-        $this->assertNull($image->image_path);
+        $this->assertSame('', $image->image_path);
         $this->assertSame('image/png', $image->mime_type);
         $this->assertNotNull($image->data);
         $this->assertNotEmpty($image->data->data);

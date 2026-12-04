@@ -9,14 +9,14 @@ use App\Models\MarketplaceDeal;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ProfileReviewTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_only_buyer_can_review_a_completed_deal(): void
     {

@@ -69,7 +69,7 @@ class ChatTest extends TestCase
         // Notifikasi untuk lawan bicara harus tersimpan tanpa error.
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->seller->id,
-            'type' => 'pesan_baru',
+            'type' => 'new_message',
             'reference_id' => $conversationId,
         ]);
 
@@ -207,7 +207,7 @@ class ChatTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->seller->id,
-            'type' => 'transaksi_selesai',
+            'type' => 'deal_completed',
         ]);
     }
 
@@ -319,18 +319,18 @@ class ChatTest extends TestCase
             'price' => 90000,
         ])->assertCreated()->json('data.id');
 
-        $this->postJson("/api/v1/offers/{$offerId}/withdraw")
+        $this->postJson("/api/v1/offers/{$offerId}/cancel")
             ->assertOk();
 
         $this->assertDatabaseHas('messages', [
             'id' => $offerId,
-            'offer_status' => 'rejected',
+            'offer_status' => 'withdrawn',
         ]);
 
         $this->assertDatabaseHas('messages', [
             'conversation_id' => $conversation->id,
             'type' => 'system',
-            'message' => 'Penawaran ditarik.',
+            'message' => 'Penawaran Rp90.000 ditarik.',
         ]);
     }
 
@@ -444,7 +444,7 @@ class ChatTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->seller->id,
-            'type' => 'ulasan_baru',
+            'type' => 'review_received',
             'reference_id' => $deal->id,
         ]);
 

@@ -6,13 +6,13 @@ use App\Models\Category;
 use App\Models\Conversation;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class PhoneNumberTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_phone_can_be_saved_without_otp_and_visibility_controls_exposure(): void
     {

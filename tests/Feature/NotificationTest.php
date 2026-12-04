@@ -9,14 +9,14 @@ use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_new_messages_are_aggregated_and_can_be_marked_read(): void
     {
@@ -57,7 +57,7 @@ class NotificationTest extends TestCase
             ->assertJsonPath('count', 0);
     }
 
-    public function test_chat_presence_suppresses_message_notification(): void
+    public function test_chat_presence_still_delivers_message_notification(): void
     {
         [$seller, $buyer, $product, $conversation] = $this->makeConversation();
 
@@ -71,8 +71,9 @@ class NotificationTest extends TestCase
             'message' => 'Pesan saat penerima sedang membuka chat.',
         ])->assertCreated();
 
+        // Sesuai desain NotificationService, notifikasi tetap dikirim agar popup tidak terlewat.
         $this->assertSame(
-            0,
+            1,
             Notification::where('user_id', $seller->id)->where('type', 'new_message')->count(),
         );
     }

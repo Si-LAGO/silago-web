@@ -8,14 +8,14 @@ use App\Models\MarketplaceDeal;
 use App\Models\Message;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class OfferAcceptTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_buyer_can_accept_offer_through_route_model_binding(): void
     {
