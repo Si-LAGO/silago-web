@@ -79,7 +79,7 @@ class UserController extends Controller
             'phone'          => 'nullable|string|max:30',
             'role'           => 'required|in:user,admin',
             'status'         => 'required|in:active,monitored,suspended',
-            'profile_photo'  => 'nullable|image|max:5120',
+            'profile_photo'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'suspend_reason' => 'nullable|string|max:255',
         ]);
 
@@ -90,7 +90,10 @@ class UserController extends Controller
 
                 if ($request->hasFile('profile_photo')) {
                     $file = $request->file('profile_photo');
-                    $ext = $file->getClientOriginalExtension() ?: 'webp';
+                    $ext = strtolower($file->extension() ?: 'webp');
+                    if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $ext = 'webp';
+                    }
                     $filename = Str::uuid() . '.' . $ext;
                     $path = $file->storeAs('profile-photos', $filename, 'public');
                     $userData['profile_photo'] = $path;
@@ -130,15 +133,20 @@ class UserController extends Controller
             'phone'          => 'nullable|string|max:30',
             'role'           => 'required|in:user,admin',
             'status'         => 'required|in:active,monitored,suspended',
-            'profile_photo'  => 'nullable|image|max:5120',
+            'profile_photo'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'suspend_reason' => 'nullable|string|max:255',
         ]);
+
+        if ($user->id === auth()->id() && ($validated['role'] !== 'admin' || $validated['status'] === 'suspended')) {
+            return back()->withInput()->with('error', 'Anda tidak dapat menurunkan peran atau menangguhkan akun Anda sendiri.');
+        }
 
         try {
             DB::transaction(function () use ($request, $user, $validated) {
                 $userData = collect($validated)->except(['profile_photo', 'password'])->all();
 
-                if (!empty($validated['password'])) {
+                $passwordChanged = ! empty($validated['password']);
+                if ($passwordChanged) {
                     $userData['password'] = Hash::make($validated['password']);
                 }
 
@@ -147,13 +155,21 @@ class UserController extends Controller
                         Storage::disk('public')->delete($user->profile_photo);
                     }
                     $file = $request->file('profile_photo');
-                    $ext = $file->getClientOriginalExtension() ?: 'webp';
+                    $ext = strtolower($file->extension() ?: 'webp');
+                    if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $ext = 'webp';
+                    }
                     $filename = Str::uuid() . '.' . $ext;
                     $path = $file->storeAs('profile-photos', $filename, 'public');
                     $userData['profile_photo'] = $path;
                 }
 
                 $user->forceFill($userData)->save();
+
+                // Cabut semua token aktif bila akun ditangguhkan atau password diubah.
+                if ($user->status === 'suspended' || $passwordChanged) {
+                    $user->tokens()->delete();
+                }
 
                 $this->auditLogService->log(
                     'user',

@@ -40,6 +40,11 @@ class MarketplaceDeal extends Model
         'reported_at',
     ];
 
+    protected $hidden = [
+        'completion_token_hash',
+        'completion_code_hash',
+    ];
+
     protected function casts(): array
     {
         return [

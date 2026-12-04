@@ -101,7 +101,7 @@ class SettingController extends Controller
             'name'         => ['required', 'string', 'max:100'],
             'email'        => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone'        => ['nullable', 'string', 'max:30'],
-            'profile_photo' => ['nullable', 'image', 'max:5120'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'password'     => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
@@ -112,7 +112,10 @@ class SettingController extends Controller
                         Storage::disk('public')->delete($user->profile_photo);
                     }
                     $file = $request->file('profile_photo');
-                    $ext = $file->getClientOriginalExtension() ?: 'webp';
+                    $ext = strtolower($file->extension() ?: 'webp');
+                    if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $ext = 'webp';
+                    }
                     $user->profile_photo = $file->storeAs(
                         'profile-photos',
                         Str::uuid() . '.' . $ext,

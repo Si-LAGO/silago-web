@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -17,8 +18,11 @@ class EnsureUserActive
         $user = $request->user();
 
         if ($user && $user->status === 'suspended') {
-            // Cabut token yang sedang dipakai
-            $request->user()->currentAccessToken()?->delete();
+            // Cabut personal access token yang sedang dipakai (aman untuk stateful/TransientToken)
+            $token = $user->currentAccessToken();
+            if ($token instanceof PersonalAccessToken) {
+                $token->delete();
+            }
 
             return response()->json([
                 'message' => 'Akun kamu telah ditangguhkan. Hubungi dukungan untuk informasi lebih lanjut.',

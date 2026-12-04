@@ -14,15 +14,21 @@ class StorageController extends Controller
      */
     public function show(string $path)
     {
-        abort_if(str_contains($path, '..'), 404);
+        abort_if(
+            str_contains($path, '..') || str_contains($path, '\\') || str_contains($path, "\0"),
+            404
+        );
         abort_unless(
-            preg_match('/\.(jpe?g|png|webp|gif|svg)$/i', $path) === 1,
+            preg_match('/\.(jpe?g|png|webp|gif)$/i', $path) === 1,
             404
         );
 
         $disk = Storage::disk('public');
         abort_unless($disk->exists($path), 404);
 
-        return $disk->response($path);
+        return $disk->response($path, null, [
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

@@ -9,10 +9,11 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\GoogleAuthService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -40,8 +41,8 @@ class AuthController extends Controller
             $user->update(['email_domain_verified' => true]);
         }
 
-        $code = rand(100000, 999999);
-        Cache::put('email_verify_'.$user->email, $code, now()->addMinutes(15));
+        $code = random_int(100000, 999999);
+        Cache::put('email_verify_'.$user->email, (string) $code, now()->addMinutes(15));
 
         return response()->json([
             'message' => 'Registrasi berhasil. Silakan cek email untuk kode verifikasi.',
@@ -58,7 +59,7 @@ class AuthController extends Controller
 
         $cachedCode = Cache::get('email_verify_'.$request->email);
 
-        if (! $cachedCode || $cachedCode != $request->code) {
+        if (! $cachedCode || ! hash_equals((string) $cachedCode, (string) $request->code)) {
             return response()->json(['message' => 'Kode verifikasi tidak valid atau kedaluwarsa.', 'errors' => ['code' => ['Kode tidak valid']]], 400);
         }
 
@@ -87,30 +88,27 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email sudah diverifikasi.'], 400);
         }
 
-        $code = rand(100000, 999999);
-        Cache::put('email_verify_'.$user->email, $code, now()->addMinutes(15));
+        $code = random_int(100000, 999999);
+        Cache::put('email_verify_'.$user->email, (string) $code, now()->addMinutes(15));
 
         return response()->json(['message' => 'Kode verifikasi telah dikirim ulang.']);
     }
 
     public function login(LoginRequest $request)
     {
-        $key = 'login:'.$request->ip();
+        $loginInput = trim((string) $request->login);
+        $key = 'login:'.$request->ip().'|'.strtolower($loginInput);
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json(['message' => 'Terlalu banyak percobaan login. Silakan coba lagi nanti.', 'errors' => []], 429);
         }
 
-        $loginInput = $request->login;
-        $attempt = false;
+        // Gunakan verifikasi Hash::check agar login API tidak membuat sesi web (mencegah akses /admin)
+        $user = filter_var($loginInput, FILTER_VALIDATE_EMAIL)
+            ? User::where('email', $loginInput)->first()
+            : User::where('nim', $loginInput)->first();
 
-        if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
-            $attempt = Auth::attempt(['email' => $loginInput, 'password' => $request->password]);
-        } else {
-            $attempt = Auth::attempt(['nim' => $loginInput, 'password' => $request->password]);
-        }
-
-        if (! $attempt) {
-            RateLimiter::hit($key);
+        if (! $user || ! Hash::check($request->password, (string) $user->password)) {
+            RateLimiter::hit($key, 60);
 
             return response()->json([
                 'message' => 'Email/NIM atau kata sandi tidak cocok.',
@@ -118,10 +116,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        $user = Auth::user();
         if ($user->status === 'suspended') {
-            Auth::logout();
-
             return response()->json(['message' => 'Akun ditangguhkan.', 'errors' => []], 401);
         }
 
@@ -152,10 +147,6 @@ class AuthController extends Controller
             $result = $this->googleAuthService->handleCallback($request->access_token);
             $user = $result['user'];
 
-            if ($user->status === 'suspended') {
-                throw new \Exception('Akun Anda telah ditangguhkan.');
-            }
-
             if ($request->filled('fcm_token')) {
                 $user->update(['fcm_token' => $request->fcm_token]);
             }
@@ -164,10 +155,17 @@ class AuthController extends Controller
                 'token' => $result['token'],
                 'user' => new UserResource($user),
             ]);
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
                 'errors' => ['google' => [$e->getMessage()]],
+            ], 400);
+        } catch (\Throwable $e) {
+            Log::error('Google login gagal: '.$e->getMessage());
+
+            return response()->json([
+                'message' => 'Gagal memverifikasi akun Google. Silakan coba lagi.',
+                'errors' => ['google' => ['Autentikasi Google gagal.']],
             ], 400);
         }
     }
@@ -177,7 +175,11 @@ class AuthController extends Controller
         $user = $request->user();
         // Lepas token FCM agar perangkat tidak lagi menerima push akun ini.
         $user->update(['fcm_token' => null]);
-        $user->currentAccessToken()->delete();
+
+        $token = $user->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
 
         return response()->json(['message' => 'Logout berhasil']);
     }

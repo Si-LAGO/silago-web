@@ -5,7 +5,6 @@ use App\Http\Controllers\StorageController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\DataManagerController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
@@ -31,11 +30,11 @@ Route::get('/media/product-images/{productImage}', [ProductImageController::clas
 Route::prefix('admin')->name('admin.')->group(function() {
     // Guest
     Route::get('/login', [AdminAuthController::class, 'login'])->name('login');
-    Route::post('/login', [AdminAuthController::class, 'authenticate'])->name('authenticate');
+    Route::post('/login', [AdminAuthController::class, 'authenticate'])->middleware('throttle:login')->name('authenticate');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
     
     // Authenticated admin
-    Route::middleware(['auth'])->group(function() { // Assuming you have 'admin' middleware separately or use auth for simplicity for now
+    Route::middleware(['auth', 'admin'])->group(function() {
         Route::redirect('/', '/admin/dashboard');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         
@@ -76,7 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function() {
         
         Route::get('/cod-points', [CodPointController::class, 'index'])->name('cod-points.index');
         Route::post('/cod-points', [CodPointController::class, 'store'])->name('cod-points.store');
-        Route::put('/cod-points/{point}', [CodPointController::class, 'update'])->name('cod-points.update');
+        Route::put('/cod-points/{codPoint}', [CodPointController::class, 'update'])->name('cod-points.update');
         
         Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
@@ -85,7 +84,7 @@ Route::prefix('admin')->name('admin.')->group(function() {
         Route::post('/settings/account', [SettingController::class, 'updateAccount'])->name('settings.account');
 
         // Redirect URL lama data-manager langsung ke halaman barang.
-        Route::any('/data-manager{any}', [DataManagerController::class, 'legacyRedirect'])
+        Route::any('/data-manager{any}', fn () => redirect()->route('admin.stock.index'))
             ->where('any', '.*');
     });
 });

@@ -34,23 +34,25 @@ Route::prefix('v1')->group(function () {
     Route::get('/app-config', [ConfigController::class, 'index']);
 
     // Endpoint internal untuk cron pembersihan (secret token).
-    Route::post('/internal/chat/purge', [InternalCronController::class, 'purgeChats']);
-    Route::post('/internal/notifications/purge', [InternalCronController::class, 'purgeNotifications']);
+    Route::middleware('throttle:api')->group(function () {
+        Route::post('/internal/chat/purge', [InternalCronController::class, 'purgeChats']);
+        Route::post('/internal/notifications/purge', [InternalCronController::class, 'purgeNotifications']);
+    });
 
     // Autentikasi
     Route::prefix('auth')->group(function () {
-        Route::post('/register', [AuthController::class, 'register']);
-        Route::post('/verify-email', [AuthController::class, 'verifyEmail']);
-        Route::post('/resend-verification', [AuthController::class, 'resendVerification']);
-        Route::post('/login', [AuthController::class, 'login']);
-        Route::post('/login-google', [AuthController::class, 'loginGoogle']);
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
+        Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:verify-email');
+        Route::post('/resend-verification', [AuthController::class, 'resendVerification'])->middleware('throttle:verify-email');
+        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/login-google', [AuthController::class, 'loginGoogle'])->middleware('throttle:login');
     });
 
     // Kategori publik
     Route::get('/categories', [CategoryController::class, 'index']);
 
     // ─── Butuh login + pengguna aktif ────────────────────────────────────────
-    Route::middleware(['auth:sanctum', 'user.active'])->group(function () {
+    Route::middleware(['auth:sanctum', 'user.active', 'throttle:api'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
         // Profil sendiri
@@ -87,8 +89,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/conversations/unread-count', [ConversationController::class, 'unreadCount']);
         Route::post('/conversations/read-all', [ConversationController::class, 'markAllRead']);
         Route::post('/products/{product}/conversations', [ConversationController::class, 'store']);
-        Route::get('/conversations/unread-count', [ConversationController::class, 'unreadCount']);
-        Route::post('/conversations/read-all', [ConversationController::class, 'markAllRead']);
         Route::post('/conversations/{conversation}/presence', [ConversationController::class, 'presence']);
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show']);
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);

@@ -46,7 +46,6 @@ class InternalCronController extends Controller
         $configured = (string) config('services.chat_purge.secret', '');
         $provided = (string) (
             $request->header('X-Internal-Token')
-            ?: $request->query('token', '')
             ?: $request->bearerToken()
         );
 
