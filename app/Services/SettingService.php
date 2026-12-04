@@ -27,6 +27,8 @@ class SettingService
     {
         Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget(self::CACHE_PREFIX . $key);
+        Cache::forget(self::CACHE_PREFIX . 'all');
+        Cache::forget('api:app_config');
     }
 
     public function getInt(string $key, int $default = 0): int
@@ -41,7 +43,11 @@ class SettingService
 
     public function all(): array
     {
-        return Setting::all()->pluck('value', 'key')->toArray();
+        return Cache::remember(
+            self::CACHE_PREFIX . 'all',
+            self::CACHE_TTL,
+            fn () => Setting::all()->pluck('value', 'key')->toArray()
+        );
     }
 
     /** Hapus semua cache pengaturan (dipanggil setelah bulk update). */
@@ -51,5 +57,7 @@ class SettingService
         foreach ($keys as $key) {
             Cache::forget(self::CACHE_PREFIX . $key);
         }
+        Cache::forget(self::CACHE_PREFIX . 'all');
+        Cache::forget('api:app_config');
     }
 }

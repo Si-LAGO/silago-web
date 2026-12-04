@@ -20,7 +20,12 @@ class DealController extends Controller
         $userId = $request->user()->id;
         $role = $request->query('role');
 
-        $query = MarketplaceDeal::query()->with(['product', 'buyer', 'seller']);
+        $query = MarketplaceDeal::query()->with([
+            'product.images',
+            'buyer',
+            'seller',
+            'reviews:id,marketplace_deal_id,reviewer_id',
+        ]);
 
         if ($role === 'buyer') {
             $query->where('buyer_id', $userId);
@@ -48,7 +53,12 @@ class DealController extends Controller
             return response()->json(['message' => 'Kamu tidak memiliki akses ke transaksi ini.'], 403);
         }
 
-        $deal->load(['product', 'buyer', 'seller']);
+        $deal->load([
+            'product.images',
+            'buyer',
+            'seller',
+            'reviews:id,marketplace_deal_id,reviewer_id',
+        ]);
         $resource = (new DealResource($deal))->resolve($request);
 
         return response()->json([
@@ -105,7 +115,7 @@ class DealController extends Controller
                 $userId,
             );
 
-            return new DealResource($deal->load(['product', 'buyer', 'seller']));
+            return new DealResource($deal->load(['product.images', 'buyer', 'seller', 'reviews:id,marketplace_deal_id,reviewer_id']));
         } catch (\Exception $e) {
             $code = $e->getCode() ?: 400;
             return response()->json(['message' => $e->getMessage()], $code >= 400 && $code < 600 ? $code : 400);
@@ -126,7 +136,7 @@ class DealController extends Controller
 
             return response()->json([
                 'message' => 'Deal dibatalkan.',
-                'data' => new DealResource($cancelled->load(['product', 'buyer', 'seller'])),
+                'data' => new DealResource($cancelled->load(['product.images', 'buyer', 'seller', 'reviews:id,marketplace_deal_id,reviewer_id'])),
             ], 200);
         } catch (\Exception $e) {
             $code = $e->getCode() ?: 400;
@@ -156,7 +166,7 @@ class DealController extends Controller
 
             $notificationService->dealRenegotiated($otherId, $updated);
 
-            return new DealResource($updated->load(['product', 'buyer', 'seller']));
+            return new DealResource($updated->load(['product.images', 'buyer', 'seller', 'reviews:id,marketplace_deal_id,reviewer_id']));
         } catch (\Exception $e) {
             $code = $e->getCode() ?: 400;
             return response()->json(['message' => $e->getMessage()], $code >= 400 && $code < 600 ? $code : 400);

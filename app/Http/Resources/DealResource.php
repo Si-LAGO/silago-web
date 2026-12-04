@@ -17,13 +17,20 @@ class DealResource extends JsonResource
         $isAgreed = $this->status === 'agreed';
         $isCompleted = $this->status === 'completed';
 
-        $hasReviewed = $isCompleted && $userId !== null
-            ? $this->reviews()->where('reviewer_id', $userId)->exists()
-            : false;
-
-        $buyerHasReviewed = $isCompleted
-            ? $this->reviews()->where('reviewer_id', $this->buyer_id)->exists()
-            : false;
+        if ($isCompleted) {
+            if ($this->relationLoaded('reviews')) {
+                $hasReviewed = $userId !== null && $this->reviews->contains('reviewer_id', $userId);
+                $buyerHasReviewed = $this->reviews->contains('reviewer_id', $this->buyer_id);
+            } else {
+                $buyerHasReviewed = $this->reviews()->where('reviewer_id', $this->buyer_id)->exists();
+                $hasReviewed = $isBuyer
+                    ? $buyerHasReviewed
+                    : ($userId !== null && $this->reviews()->where('reviewer_id', $userId)->exists());
+            }
+        } else {
+            $hasReviewed = false;
+            $buyerHasReviewed = false;
+        }
 
         $price = $this->agreed_price ?? $this->current_offer_price;
 

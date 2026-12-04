@@ -34,9 +34,16 @@ class StockController extends Controller
         // Menampilkan semua barang agar barang yang baru dibuat admin langsung muncul
         $query = Product::query();
 
-        $allCount = (clone $query)->count();
-        $availableCount = (clone $query)->where('status', 'available')->count();
-        $outCount = (clone $query)->where('status', 'sold')->count();
+        $counts = Product::query()
+            ->selectRaw("
+                COUNT(*) as all_count,
+                SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) as available_count,
+                SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END) as out_count
+            ")
+            ->first();
+        $allCount = (int) ($counts->all_count ?? 0);
+        $availableCount = (int) ($counts->available_count ?? 0);
+        $outCount = (int) ($counts->out_count ?? 0);
 
         $products = $query->with(['seller', 'category', 'images' => fn ($q) => $q->orderBy('sort_order')])
             ->when($filter && $filter !== 'all', function ($q) use ($filter) {

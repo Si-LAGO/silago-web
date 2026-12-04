@@ -24,7 +24,7 @@ class TransactionController extends Controller
         $status = $request->input('status') ?: 'all';
         $search = $request->input('q');
 
-        $deals = MarketplaceDeal::with(['buyer', 'seller', 'product', 'reports'])
+        $deals = MarketplaceDeal::with(['buyer', 'seller', 'product.images', 'reports'])
             ->when($status && $status !== 'all', function ($q) use ($status) {
                 if ($status === 'berjalan') {
                     $q->whereIn('status', ['negotiating', 'agreed']);
@@ -37,12 +37,19 @@ class TransactionController extends Controller
                 }
             })
             ->when($search, function ($q) use ($search) {
-                $searchLower = strtolower($search);
-                $q->where(function ($q) use ($searchLower) {
-                    $q->where('id', 'like', "%{$searchLower}%")
-                      ->orWhereHas('buyer', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
-                      ->orWhereHas('seller', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
-                      ->orWhereHas('product', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]));
+                $searchTrim = trim((string) $search);
+                $searchLower = strtolower($searchTrim);
+                $q->where(function ($q) use ($searchTrim, $searchLower) {
+                    if (ctype_digit($searchTrim)) {
+                        $q->where('id', (int) $searchTrim)
+                          ->orWhereHas('buyer', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
+                          ->orWhereHas('seller', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
+                          ->orWhereHas('product', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]));
+                    } else {
+                        $q->whereHas('buyer', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
+                          ->orWhereHas('seller', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]))
+                          ->orWhereHas('product', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]));
+                    }
                 });
             })
             ->latest()
@@ -54,7 +61,7 @@ class TransactionController extends Controller
 
     public function show(Request $request, MarketplaceDeal $deal): View
     {
-        $deal->load(['buyer', 'seller', 'product', 'reports', 'cancelledBy']);
+        $deal->load(['buyer', 'seller', 'product.images', 'product.category', 'reports', 'cancelledBy']);
         
         return view('admin.transactions.show', compact('deal'));
     }

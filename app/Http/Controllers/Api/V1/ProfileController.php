@@ -40,7 +40,11 @@ class ProfileController extends Controller
                 Storage::disk('public')->delete($user->profile_photo);
             }
             $file = $request->file('profile_photo');
-            $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+            $ext = strtolower($file->extension() ?: 'jpg');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $ext = 'jpg';
+            }
+            $filename = Str::uuid().'.'.$ext;
             $path = $file->storeAs('profile-photos', $filename, 'public');
             $data['profile_photo'] = $path;
         } elseif ($request->boolean('remove_profile_photo')) {
@@ -95,85 +99,82 @@ class ProfileController extends Controller
 
     public function summary(Request $request)
     {
-        $user = $request->user();
+        $userId = (int) $request->user()->id;
 
-        $soldDeals = MarketplaceDeal::where('seller_id', $user->id)
-            ->where('status', 'completed');
-        $boughtDeals = MarketplaceDeal::where('buyer_id', $user->id)
-            ->where('status', 'completed');
+        // Konsolidasi 10 query marketplace_deals menjadi 1 query agregasi tunggal.
+        $dealStats = DB::table('marketplace_deals')
+            ->where(function ($q) use ($userId) {
+                $q->where('seller_id', $userId)
+                    ->orWhere('buyer_id', $userId)
+                    ->orWhere('cancelled_by', $userId);
+            })
+            ->selectRaw("
+                SUM(CASE WHEN seller_id = ? AND status = 'completed' THEN 1 ELSE 0 END) as total_sold,
+                SUM(CASE WHEN buyer_id = ? AND status = 'completed' THEN 1 ELSE 0 END) as total_bought,
+                SUM(CASE WHEN seller_id = ? AND status = 'completed' THEN quantity ELSE 0 END) as total_sold_items,
+                SUM(CASE WHEN buyer_id = ? AND status = 'completed' THEN quantity ELSE 0 END) as total_bought_items,
+                SUM(CASE WHEN seller_id = ? AND status = 'completed' THEN agreed_price * quantity ELSE 0 END) as total_sales_amount,
+                SUM(CASE WHEN buyer_id = ? AND status = 'completed' THEN agreed_price * quantity ELSE 0 END) as total_purchase_amount,
+                SUM(CASE WHEN (buyer_id = ? OR seller_id = ?) THEN 1 ELSE 0 END) as total_transactions,
+                SUM(CASE WHEN (buyer_id = ? OR seller_id = ?) AND status IN ('negotiating', 'agreed') THEN 1 ELSE 0 END) as active_deals,
+                SUM(CASE WHEN cancelled_by = ? AND status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_deals
+            ", [$userId, $userId, $userId, $userId, $userId, $userId, $userId, $userId, $userId, $userId, $userId])
+            ->first();
 
-        $totalSold = (clone $soldDeals)->count();
-        $totalBought = (clone $boughtDeals)->count();
-        $totalSoldItems = (int) (clone $soldDeals)->sum('quantity');
-        $totalBoughtItems = (int) (clone $boughtDeals)->sum('quantity');
+        // Konsolidasi 3 query reviews menjadi 1 query agregasi tunggal.
+        $reviewStats = DB::table('reviews')
+            ->where(function ($q) use ($userId) {
+                $q->where('reviewee_id', $userId)
+                    ->orWhere('reviewer_id', $userId);
+            })
+            ->selectRaw('
+                AVG(CASE WHEN reviewee_id = ? THEN rating END) as avg_rating,
+                SUM(CASE WHEN reviewee_id = ? THEN 1 ELSE 0 END) as total_reviews,
+                SUM(CASE WHEN reviewer_id = ? THEN 1 ELSE 0 END) as reviews_given
+            ', [$userId, $userId, $userId])
+            ->first();
 
-        // Nilai transaksi memakai harga kesepakatan x jumlah barang.
-        $totalSalesAmount = (float) DB::table('marketplace_deals')
-            ->where('seller_id', $user->id)
-            ->where('status', 'completed')
-            ->sum(DB::raw('agreed_price * quantity'));
+        // Konsolidasi 2 query products menjadi 1 query agregasi tunggal.
+        $productStats = DB::table('products')
+            ->where('seller_id', $userId)
+            ->whereNull('deleted_at')
+            ->selectRaw("
+                COUNT(*) as total_products,
+                SUM(CASE WHEN status = 'available' AND verification_status = 'verified' THEN 1 ELSE 0 END) as active_products
+            ")
+            ->first();
 
-        $totalPurchaseAmount = (float) DB::table('marketplace_deals')
-            ->where('buyer_id', $user->id)
-            ->where('status', 'completed')
-            ->sum(DB::raw('agreed_price * quantity'));
-
-        $reviewsReceived = Review::where('reviewee_id', $user->id);
-        $avgRating = (float) ((clone $reviewsReceived)->avg('rating') ?? 0);
-        $totalReviews = (clone $reviewsReceived)->count();
-        $reviewsGiven = Review::where('reviewer_id', $user->id)->count();
-
-        $activeProducts = Product::where('seller_id', $user->id)
-            ->where('status', 'available')
-            ->where('verification_status', 'verified')
-            ->count();
-
-        $totalProducts = Product::where('seller_id', $user->id)->count();
-
-        $totalTransactions = MarketplaceDeal::where(function ($q) use ($user) {
-            $q->where('buyer_id', $user->id)
-                ->orWhere('seller_id', $user->id);
-        })->count();
-
-        $activeDeals = MarketplaceDeal::where(function ($q) use ($user) {
-            $q->where('buyer_id', $user->id)
-                ->orWhere('seller_id', $user->id);
-        })
-            ->whereIn('status', ['negotiating', 'agreed'])
-            ->count();
-
-        $totalFavorites = Favorite::where('user_id', $user->id)->count();
-
-        $cancelledDeals = MarketplaceDeal::where('cancelled_by', $user->id)
-            ->where('status', 'cancelled')
-            ->count();
+        $totalFavorites = Favorite::where('user_id', $userId)->count();
 
         $recentReviews = Review::with([
             'reviewer:id,name,profile_photo',
             'reviewee:id,name,profile_photo',
             'marketplaceDeal.product:id,name,price',
         ])
-            ->where('reviewee_id', $user->id)
+            ->where('reviewee_id', $userId)
             ->latest('id')
             ->limit(3)
             ->get();
 
+        $totalSalesAmount = (float) ($dealStats->total_sales_amount ?? 0);
+        $totalPurchaseAmount = (float) ($dealStats->total_purchase_amount ?? 0);
+
         return response()->json([
-            'avg_rating' => round($avgRating, 1),
-            'total_reviews' => $totalReviews,
-            'reviews_given' => $reviewsGiven,
-            'total_sold' => $totalSold,
-            'total_bought' => $totalBought,
-            'total_sold_items' => $totalSoldItems,
-            'total_bought_items' => $totalBoughtItems,
+            'avg_rating' => round((float) ($reviewStats->avg_rating ?? 0), 1),
+            'total_reviews' => (int) ($reviewStats->total_reviews ?? 0),
+            'reviews_given' => (int) ($reviewStats->reviews_given ?? 0),
+            'total_sold' => (int) ($dealStats->total_sold ?? 0),
+            'total_bought' => (int) ($dealStats->total_bought ?? 0),
+            'total_sold_items' => (int) ($dealStats->total_sold_items ?? 0),
+            'total_bought_items' => (int) ($dealStats->total_bought_items ?? 0),
             'total_sales_amount' => $totalSalesAmount,
             'total_purchase_amount' => $totalPurchaseAmount,
             'balance' => $totalSalesAmount - $totalPurchaseAmount,
-            'active_products' => $activeProducts,
-            'total_products' => $totalProducts,
-            'active_deals' => $activeDeals,
-            'total_transactions' => $totalTransactions,
-            'cancelled_deals' => $cancelledDeals,
+            'active_products' => (int) ($productStats->active_products ?? 0),
+            'total_products' => (int) ($productStats->total_products ?? 0),
+            'active_deals' => (int) ($dealStats->active_deals ?? 0),
+            'total_transactions' => (int) ($dealStats->total_transactions ?? 0),
+            'cancelled_deals' => (int) ($dealStats->cancelled_deals ?? 0),
             'total_favorites' => $totalFavorites,
             'recent_reviews' => ReviewResource::collection($recentReviews)->resolve($request),
         ]);

@@ -36,9 +36,16 @@ class VerificationController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $pendingCount = Product::where('verification_status', 'pending')->count();
-        $totalApprovedCount = Product::where('verification_status', 'verified')->count();
-        $totalRejectedCount = Product::where('verification_status', 'rejected')->count();
+        $counts = Product::query()
+            ->selectRaw("
+                SUM(CASE WHEN verification_status = 'pending' THEN 1 ELSE 0 END) as pending_count,
+                SUM(CASE WHEN verification_status = 'verified' THEN 1 ELSE 0 END) as approved_count,
+                SUM(CASE WHEN verification_status = 'rejected' THEN 1 ELSE 0 END) as rejected_count
+            ")
+            ->first();
+        $pendingCount = (int) ($counts->pending_count ?? 0);
+        $totalApprovedCount = (int) ($counts->approved_count ?? 0);
+        $totalRejectedCount = (int) ($counts->rejected_count ?? 0);
 
         return view('admin.verification.index', compact('products', 'status', 'pendingCount', 'totalApprovedCount', 'totalRejectedCount'));
     }

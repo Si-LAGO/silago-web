@@ -67,6 +67,9 @@ class ProductListResource extends JsonResource
             }),
             
             'is_favorited' => $this->when($user !== null, function () use ($user) {
+                if (isset($this->is_favorited)) {
+                    return (bool) $this->is_favorited;
+                }
                 if ($this->relationLoaded('favorites')) {
                     return $this->favorites->contains('user_id', $user->id);
                 }

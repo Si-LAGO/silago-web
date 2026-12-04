@@ -2,9 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Setting;
-use Illuminate\Support\Facades\Cache;
-
 /**
  * ContentScanner: mencocokkan nama dan deskripsi barang dengan daftar
  * kata terlarang dari pengaturan sistem. Mengisi scan_result dan scan_note.
@@ -13,18 +10,22 @@ use Illuminate\Support\Facades\Cache;
  */
 class ContentScanner
 {
+    public function __construct(
+        private readonly SettingService $settings,
+    ) {}
+
     /**
      * Pindai teks dan kembalikan [scan_result, scan_note].
      */
     public function scan(string $name, ?string $description = null): array
     {
-        // Cek apakah filter aktif
-        $enabled = (bool) Setting::find('banned_words_enabled')?->value;
+        // Cek apakah filter aktif (menggunakan cache SettingService)
+        $enabled = $this->settings->getBool('banned_words_enabled', false);
         if (! $enabled) {
             return ['safe', null];
         }
 
-        $bannedWordsRaw = Setting::find('banned_words')?->value ?? '';
+        $bannedWordsRaw = (string) ($this->settings->get('banned_words', '') ?? '');
         // Support separator koma atau newline
         $words = array_filter(
             array_map('trim', preg_split('/[\n,]/', strtolower($bannedWordsRaw)))

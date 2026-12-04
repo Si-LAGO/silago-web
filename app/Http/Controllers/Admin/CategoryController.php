@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -41,6 +42,8 @@ class CategoryController extends Controller
                 $this->auditLogService->logSystem('Tambah kategori', $category->name);
             });
 
+            Cache::forget('api:categories');
+
             return back()->with('success', 'Kategori berhasil ditambahkan.');
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal menambahkan kategori: ' . $e->getMessage());
@@ -62,6 +65,8 @@ class CategoryController extends Controller
                 $this->auditLogService->logSystem('Ubah kategori', $category->name);
             });
 
+            Cache::forget('api:categories');
+
             return back()->with('success', 'Kategori berhasil diperbarui.');
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal memperbarui kategori: ' . $e->getMessage());
@@ -73,7 +78,9 @@ class CategoryController extends Controller
         $products = $category->products()
             ->select(['id', 'name', 'price', 'verification_status', 'status'])
             ->latest('created_at')
-            ->get();
+            ->limit(100)
+            ->get()
+            ->makeHidden(['image_url', 'image_urls']);
 
         return response()->json([
             'category' => [
@@ -98,6 +105,8 @@ class CategoryController extends Controller
                 $category->delete();
                 $this->auditLogService->logSystem('Hapus kategori', $name);
             });
+
+            Cache::forget('api:categories');
 
             return back()->with('success', 'Kategori berhasil dihapus.');
         } catch (\Exception $e) {

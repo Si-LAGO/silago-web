@@ -38,7 +38,7 @@ class SendPushNotification implements ShouldQueue
 
     public function handle(): void
     {
-        $user = User::find($this->userId);
+        $user = User::select('id', 'fcm_token')->find($this->userId);
 
         if (! $user || ! $user->fcm_token) {
             Log::warning('Push notification skipped - no FCM token', [

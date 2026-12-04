@@ -15,12 +15,20 @@ class DashboardController extends Controller
     public function index(): View
     {
         $totalUsers = User::where('role', 'user')->count();
-        $activeProducts = Product::where('status', 'available')->where('verification_status', 'verified')->count();
-        $todayDeals = MarketplaceDeal::whereDate('created_at', today())->count();
-        $pendingReports = Report::where('status', 'pending')->count();
-        $pendingVerifications = Product::where('verification_status', 'pending')->count();
 
-        $recentReports = Report::with(['reporter', 'product', 'reportedUser', 'marketplaceDeal'])
+        $productStats = Product::query()
+            ->selectRaw("
+                SUM(CASE WHEN status = 'available' AND verification_status = 'verified' THEN 1 ELSE 0 END) as active_products,
+                SUM(CASE WHEN verification_status = 'pending' THEN 1 ELSE 0 END) as pending_verifications
+            ")
+            ->first();
+        $activeProducts = (int) ($productStats->active_products ?? 0);
+        $pendingVerifications = (int) ($productStats->pending_verifications ?? 0);
+
+        $todayDeals = MarketplaceDeal::whereBetween('created_at', [today(), today()->endOfDay()])->count();
+        $pendingReports = Report::where('status', 'pending')->count();
+
+        $recentReports = Report::with(['reporter', 'product.images', 'reportedUser', 'marketplaceDeal'])
             ->where('status', 'pending')
             ->latest()
             ->paginate(10, ['*'], 'reports_page')

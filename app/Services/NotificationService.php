@@ -71,10 +71,9 @@ class NotificationService
                 'reference_id' => $referenceId,
             ]);
 
-            // Selalu jalankan sinkron. Render (dan sebagian host lain) tidak
-            // punya queue worker, sehingga dispatch()/afterResponse() membuat
-            // push tidak pernah terkirim dan popup tidak muncul.
-            SendPushNotification::dispatchSync(
+            // Jalankan setelah response dikirim ke client (terminating callback)
+            // agar latensi HTTP tetap rendah tanpa memerlukan queue worker terpisah.
+            SendPushNotification::dispatchAfterResponse(
                 $userId, $title, $body, $payload,
             );
         } catch (\Throwable $e) {
