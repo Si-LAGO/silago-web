@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
-use App\Http\Middleware\EnsureAdminOnly;
 use App\Http\Middleware\EnsureUserActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,7 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'user.active' => EnsureUserActive::class,
             'admin'       => EnsureAdmin::class,
-            'admin.only'  => EnsureAdminOnly::class,
         ]);
         $middleware->trustProxies(at: '*');
 

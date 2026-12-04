@@ -27,15 +27,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationService::class);
         $this->app->singleton(ContentScanner::class);
 
-        // OfferService dan DealService butuh injeksi service lain
-        $this->app->singleton(OfferService::class, function ($app) {
-            return new OfferService($app->make(NotificationService::class));
-        });
+        // OfferService dan DealService
+        $this->app->singleton(OfferService::class);
 
         $this->app->singleton(DealService::class, function ($app) {
             return new DealService(
                 $app->make(NotificationService::class),
-                $app->make(SettingService::class),
             );
         });
     }
@@ -70,7 +67,5 @@ class AppServiceProvider extends ServiceProvider
                 optional($request->user())->id ?: $request->ip()
             );
         });
-
-        \Illuminate\Pagination\Paginator::useTailwind();
     }
 }
