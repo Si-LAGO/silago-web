@@ -310,4 +310,32 @@ class SecurityAndPerformanceTest extends TestCase
         // Sebelum optimisasi: 16+ query. Sesudah optimisasi: <= 7 query.
         $this->assertLessThanOrEqual(7, $queryCount, "Expected <= 7 queries, got {$queryCount}");
     }
+
+    public function test_admin_dashboard_and_settings_render_cleanly(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Total Pengguna')
+            ->assertSee('Perlu Verifikasi')
+            ->assertSee('Laporan Masuk')
+            ->assertSee('Tren Transaksi 7 Hari')
+            ->assertSee('Komposisi Status Barang')
+            ->assertSee('Status Barang Terkini')
+            ->assertSee(route('admin.users.index'))
+            ->assertSee(route('admin.verification.index', ['status' => 'pending']))
+            ->assertSee(route('admin.reports.index', ['status' => 'pending']));
+
+        $this->actingAs($admin, 'web')
+            ->get(route('admin.settings.index'))
+            ->assertOk()
+            ->assertSee('Moderasi Konten Otomatis')
+            ->assertSee('Cara Kerja Filter')
+            ->assertSee('Pilih Foto');
+    }
 }
