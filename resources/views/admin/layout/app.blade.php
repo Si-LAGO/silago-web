@@ -52,10 +52,11 @@
         .nav-scroll::-webkit-scrollbar{width:6px;}
         .nav-scroll::-webkit-scrollbar-track{background:transparent;}
         .nav-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:999px;}
+        .no-scrollbar::-webkit-scrollbar{display:none;}
+        .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}
     </style>
 
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     @stack('styles')
 </head>
 
@@ -108,7 +109,7 @@
     ];
 @endphp
 
-<body class="bg-page font-sans text-ink antialiased">
+<body class="overflow-x-hidden bg-page font-sans text-ink antialiased">
 <div x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false" class="relative min-h-screen">
 
     {{-- SIDEBAR — hijau sangat gelap (brand-900), bukan hitam, bukan hijau terang --}}
@@ -217,10 +218,10 @@
          x-transition:leave-end="opacity-0"></div>
 
     {{-- MAIN --}}
-    <div class="flex min-h-screen flex-col lg:ml-[256px]">
+    <div class="flex min-h-screen min-w-0 flex-col lg:ml-[256px]">
 
-        <header class="sticky top-0 z-10 flex h-14 items-center gap-3
-                       border-b border-line bg-white px-4 lg:px-7">
+        <header class="sticky top-0 z-20 flex h-14 items-center gap-2.5
+                       border-b border-line bg-white/95 px-3.5 backdrop-blur-sm sm:gap-3 sm:px-5 lg:px-7">
 
             <button @click="sidebarOpen = true"
                     class="-ml-1 shrink-0 rounded-md p-2 text-muted transition
@@ -231,26 +232,34 @@
                 </svg>
             </button>
 
-            <p class="hidden text-[12px] font-semibold text-faint sm:block">
-                SILAGO
-                <span class="mx-1 text-line">/</span>
-                <span class="text-ink">@yield('title', 'Dashboard')</span>
+            {{-- Mobile: Brand SILAGO + judul halaman selalu tampil --}}
+            <div class="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold lg:hidden">
+                <a href="{{ route('admin.dashboard') }}" class="shrink-0 font-extrabold tracking-[-0.4px] text-brand-800">SILAGO</a>
+                <span class="text-slate-300">/</span>
+                <span class="truncate text-ink">@yield('title', 'Dashboard')</span>
+            </div>
+
+            {{-- Desktop breadcrumb --}}
+            <p class="hidden min-w-0 items-center text-[12px] font-semibold text-faint lg:flex">
+                <span>SILAGO</span>
+                <span class="mx-1.5 text-slate-300">/</span>
+                <span class="truncate text-ink">@yield('title', 'Dashboard')</span>
             </p>
 
-            <div class="ml-auto flex items-center gap-1">
+            <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 
-                <div x-data="{ notifOpen: false }" @click.outside="notifOpen = false" class="relative">
+                <div x-data="{ notifOpen: false }" @click.outside="notifOpen = false" @keydown.escape.window="notifOpen = false" class="relative">
                     <button @click="notifOpen = !notifOpen"
                             class="relative rounded-md p-2 text-muted transition-colors
-                                   hover:bg-slate-100 hover:text-ink"
+                                   hover:bg-slate-100 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
                             aria-label="Notifikasi">
-                        <svg class="h-[17px] w-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                   d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                         </svg>
                         @if($totalPendingNotif > 0)
                             <span class="absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center
-                                         rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                                         rounded-full bg-brand-700 px-1 text-[9px] font-bold text-white ring-2 ring-white">
                                 {{ $totalPendingNotif > 9 ? '9+' : $totalPendingNotif }}
                             </span>
                         @endif
@@ -260,13 +269,12 @@
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="opacity-0 -translate-y-1"
                          x-transition:enter-end="opacity-100 translate-y-0"
-                         class="absolute right-0 z-50 mt-2 w-[min(330px,calc(100vw-2rem))] overflow-hidden rounded-lg
-                                border border-line bg-white shadow-lift">
+                         class="fixed inset-x-3 top-[60px] z-50 overflow-hidden rounded-xl border border-line bg-white shadow-lift
+                                sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
 
-                        <div class="flex items-center justify-between border-b border-line px-4 py-2.5">
+                        <div class="flex items-center justify-between border-b border-line px-4 py-3">
                             <h3 class="text-[13px] font-bold text-ink">Notifikasi</h3>
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold
-                                         {{ $totalPendingNotif > 0 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-faint' }}">
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-muted">
                                 {{ $totalPendingNotif }} perlu tindakan
                             </span>
                         </div>
@@ -274,16 +282,16 @@
                         <div class="max-h-80 divide-y divide-line overflow-y-auto">
                             @if($pendingVerificationCount > 0)
                                 <a href="{{ route('admin.verification.index', ['status' => 'pending']) }}"
-                                   class="flex items-start gap-2.5 p-3 transition-colors hover:bg-slate-50">
-                                    <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-50 text-amber-600">
-                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                   class="flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50">
+                                    <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-[12px] font-semibold text-ink">Verifikasi barang baru</p>
                                         <p class="mt-0.5 text-[11px] text-muted">
-                                            <strong class="font-bold text-amber-600">{{ $pendingVerificationCount }}</strong> barang menunggu.
+                                            <strong class="font-bold text-ink">{{ $pendingVerificationCount }}</strong> barang menunggu peninjauan.
                                         </p>
                                     </div>
                                 </a>
@@ -291,16 +299,16 @@
 
                             @if($pendingReportsCount > 0)
                                 <a href="{{ route('admin.reports.index', ['status' => 'pending']) }}"
-                                   class="flex items-start gap-2.5 p-3 transition-colors hover:bg-slate-50">
-                                    <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-600">
-                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                   class="flex items-start gap-3 p-3.5 transition-colors hover:bg-slate-50">
+                                    <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-ink">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                         </svg>
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-[12px] font-semibold text-ink">Laporan pelanggaran</p>
                                         <p class="mt-0.5 text-[11px] text-muted">
-                                            <strong class="font-bold text-red-600">{{ $pendingReportsCount }}</strong> laporan perlu ditindak.
+                                            <strong class="font-bold text-ink">{{ $pendingReportsCount }}</strong> laporan perlu ditindaklanjuti.
                                         </p>
                                     </div>
                                 </a>
@@ -315,11 +323,11 @@
                     </div>
                 </div>
 
-                <div class="mx-1.5 h-5 w-px bg-line"></div>
+                <div class="hidden h-5 w-px bg-line sm:block"></div>
 
-                <div class="hidden items-center gap-2 sm:flex">
-                    <span class="text-[12px] font-semibold text-muted">{{ $userName }}</span>
-                    <div class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full
+                <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-2 rounded-md px-1 py-1 transition hover:bg-slate-100">
+                    <span class="hidden text-[12px] font-semibold text-muted sm:inline">{{ $userName }}</span>
+                    <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full
                                 border border-line bg-brand-50 text-[10px] font-bold text-brand-700">
                         @if(auth()->check() && (auth()->user()->profile_photo || auth()->user()->avatar))
                             <img src="{{ auth()->user()->avatar_url }}" alt="{{ $userName }}" class="h-full w-full object-cover">
@@ -327,12 +335,12 @@
                             {{ strtoupper(mb_substr($userName, 0, 1)) }}
                         @endif
                     </div>
-                </div>
+                </a>
             </div>
         </header>
 
         {{-- Toast --}}
-        <div class="pointer-events-none fixed right-4 top-4 z-50 space-y-2 sm:right-6 sm:top-5">
+        <div class="pointer-events-none fixed inset-x-3 top-16 z-50 space-y-2 sm:inset-x-auto sm:right-6 sm:top-5 sm:w-full sm:max-w-sm">
             @if(session('success'))
                 <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 5000)" x-show="show"
                      x-transition:enter="transition ease-out duration-300"
@@ -388,7 +396,7 @@
             @endif
         </div>
 
-        <main class="flex-1 px-4 py-5 lg:px-7 lg:py-6">
+        <main class="min-w-0 flex-1 px-3.5 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6">
             @yield('content')
         </main>
     </div>

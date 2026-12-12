@@ -13,30 +13,30 @@
     </div>
 
     {{-- Kartu Ringkasan Barang --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-            <h3 class="text-sm font-medium text-muted mb-2">Total Semua Barang</h3>
-            <div class="text-3xl font-bold text-ink">{{ number_format($allCount ?? 0, 0, ',', '.') }}</div>
-        </div>
-        <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-            <h3 class="text-sm font-medium text-muted mb-2">Barang Tersedia</h3>
-            <div class="text-3xl font-bold text-green-600">{{ number_format($availableCount ?? 0, 0, ',', '.') }}</div>
-        </div>
-        <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-            <h3 class="text-sm font-medium text-muted mb-2">Barang Terjual</h3>
-            <div class="text-3xl font-bold text-red-600">{{ number_format($outCount ?? 0, 0, ',', '.') }}</div>
-        </div>
+    <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <a href="?" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+            <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Total Barang</h3>
+            <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-ink">{{ number_format($allCount ?? 0, 0, ',', '.') }}</div>
+        </a>
+        <a href="?status=available" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+            <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Tersedia</h3>
+            <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-brand-700">{{ number_format($availableCount ?? 0, 0, ',', '.') }}</div>
+        </a>
+        <a href="?status=out" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+            <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Terjual</h3>
+            <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-ink">{{ number_format($outCount ?? 0, 0, ',', '.') }}</div>
+        </a>
     </div>
 
     {{-- Tabel Barang --}}
     <div class="bg-white rounded-xl border border-line shadow-sm overflow-hidden">
-        <div class="border-b border-line px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap gap-2">
-                <a href="?" class="px-4 py-2 rounded-lg text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
-                <a href="?status=available" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'available' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Tersedia</a>
-                <a href="?status=reserved" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'reserved' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Dipesan</a>
-                <a href="?status=out" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'out' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Terjual</a>
-                <a href="?status=pending" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'pending' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pending</a>
+        <div class="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                <a href="?" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
+                <a href="?status=available" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'available' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Tersedia</a>
+                <a href="?status=reserved" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'reserved' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Dipesan</a>
+                <a href="?status=out" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'out' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Terjual</a>
+                <a href="?status=pending" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'pending' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pending</a>
             </div>
             <form method="GET" action="" class="w-full sm:w-72">
                 <input type="hidden" name="status" value="{{ request('status', '') }}">

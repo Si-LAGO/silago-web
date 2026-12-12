@@ -7,19 +7,19 @@
     <p class="mt-1 text-sm text-muted">Tinjau dan setujui barang yang diajukan penjual</p>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-6">
-    <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-        <h3 class="text-sm font-medium text-muted mb-2">Menunggu Verifikasi</h3>
-        <div class="text-3xl font-bold text-ink">{{ number_format($pendingCount ?? 0, 0, ',', '.') }}</div>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-        <h3 class="text-sm font-medium text-muted mb-2">Disetujui</h3>
-        <div class="text-3xl font-bold text-ink">{{ number_format($totalApprovedCount ?? 0, 0, ',', '.') }}</div>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-line shadow-sm">
-        <h3 class="text-sm font-medium text-muted mb-2">Ditolak</h3>
-        <div class="text-3xl font-bold text-ink">{{ number_format($totalRejectedCount ?? 0, 0, ',', '.') }}</div>
-    </div>
+<div class="grid grid-cols-3 gap-2.5 sm:gap-4 my-5">
+    <a href="?status=pending" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+        <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Menunggu</h3>
+        <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-ink">{{ number_format($pendingCount ?? 0, 0, ',', '.') }}</div>
+    </a>
+    <a href="?status=verified" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+        <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Disetujui</h3>
+        <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-brand-700">{{ number_format($totalApprovedCount ?? 0, 0, ',', '.') }}</div>
+    </a>
+    <a href="?status=rejected" class="rounded-xl border border-line bg-white p-3.5 shadow-card transition hover:border-brand-300 sm:p-5">
+        <h3 class="text-[11px] sm:text-xs font-semibold text-muted">Ditolak</h3>
+        <div class="mt-1.5 text-xl sm:text-3xl font-extrabold tabular-nums text-ink">{{ number_format($totalRejectedCount ?? 0, 0, ',', '.') }}</div>
+    </a>
 </div>
 
 <div class="bg-white rounded-xl border border-line shadow-sm overflow-hidden" x-data="{
@@ -40,12 +40,12 @@
         this.galleryIndex = (this.galleryIndex + 1) % total;
     }
 }">
-    <div class="border-b border-line px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap gap-2">
-            <a href="?" class="px-4 py-2 rounded-lg text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
-            <a href="?status=pending" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'pending' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Menunggu</a>
-            <a href="?status=verified" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'verified' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Disetujui</a>
-            <a href="?status=rejected" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'rejected' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Ditolak</a>
+    <div class="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <a href="?" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
+            <a href="?status=pending" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'pending' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Menunggu</a>
+            <a href="?status=verified" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'verified' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Disetujui</a>
+            <a href="?status=rejected" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'rejected' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Ditolak</a>
         </div>
         <form method="GET" action="" class="w-full sm:w-72">
             <input type="hidden" name="status" value="{{ request('status', '') }}">

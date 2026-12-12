@@ -10,12 +10,12 @@
     </div>
 
     <div class="bg-white rounded-xl border border-line shadow-sm overflow-hidden">
-        <div class="border-b border-line px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap gap-2">
-                <a href="?" class="px-4 py-2 rounded-lg text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
-                <a href="?status=active" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'active' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Aktif</a>
-                <a href="?status=monitored" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'monitored' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Dipantau</a>
-                <a href="?status=suspended" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('status') === 'suspended' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Disuspend</a>
+        <div class="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                <a href="?" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
+                <a href="?status=active" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'active' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Aktif</a>
+                <a href="?status=monitored" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'monitored' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Dipantau</a>
+                <a href="?status=suspended" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('status') === 'suspended' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Disuspend</a>
             </div>
             <form method="GET" action="" class="w-full sm:w-72">
                 <input type="hidden" name="status" value="{{ request('status', '') }}">

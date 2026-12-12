@@ -22,14 +22,14 @@
     <div class="bg-white rounded-xl border border-line shadow-sm overflow-hidden">
         
         {{-- Bar Filter & Pencarian --}}
-        <div class="border-b border-line px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gray-50/40">
-            <div class="flex flex-wrap gap-2">
-                <a href="?" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Semua</a>
-                <a href="?status=negotiating" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'negotiating' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Negosiasi</a>
-                <a href="?status=berjalan" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'berjalan' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Berjalan</a>
-                <a href="?status=selesai" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'selesai' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Selesai</a>
-                <a href="?status=dispute" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'dispute' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Sengketa</a>
-                <a href="?status=canceled" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'canceled' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Dibatalkan</a>
+        <div class="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-gray-50/40">
+            <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                <a href="?" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ (!request('status') || request('status') === 'all') ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Semua</a>
+                <a href="?status=negotiating" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'negotiating' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Negosiasi</a>
+                <a href="?status=berjalan" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'berjalan' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Berjalan</a>
+                <a href="?status=selesai" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'selesai' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Selesai</a>
+                <a href="?status=dispute" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'dispute' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Sengketa</a>
+                <a href="?status=canceled" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition {{ request('status') === 'canceled' ? 'bg-brand text-white shadow-sm' : 'bg-white border border-line text-muted hover:bg-gray-100 hover:text-ink' }}">Dibatalkan</a>
             </div>
 
             <form method="GET" action="" class="relative w-full lg:w-80">

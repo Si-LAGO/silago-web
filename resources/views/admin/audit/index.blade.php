@@ -3,15 +3,15 @@
 
 @section('content')
 <div class="bg-white rounded-xl border border-line shadow-sm overflow-hidden" x-data="{ showModal: false, selectedLog: null }">
-    <div class="border-b border-line px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap gap-2">
-            <a href="?" class="px-4 py-2 rounded-lg text-sm font-medium {{ (!request('category') || request('category') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
-            <a href="?category=pengguna" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'pengguna' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pengguna</a>
-            <a href="?category=barang" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'barang' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Barang</a>
-            <a href="?category=laporan" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'laporan' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Laporan</a>
-            <a href="?category=transaksi" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'transaksi' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Transaksi</a>
-            <a href="?category=pengaturan" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'pengaturan' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pengaturan</a>
-            <a href="?category=sistem" class="px-4 py-2 rounded-lg text-sm font-medium {{ request('category') === 'sistem' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Sistem</a>
+    <div class="border-b border-line px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <a href="?" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ (!request('category') || request('category') === 'all') ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Semua</a>
+            <a href="?category=pengguna" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'pengguna' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pengguna</a>
+            <a href="?category=barang" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'barang' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Barang</a>
+            <a href="?category=laporan" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'laporan' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Laporan</a>
+            <a href="?category=transaksi" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'transaksi' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Transaksi</a>
+            <a href="?category=pengaturan" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'pengaturan' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Pengaturan</a>
+            <a href="?category=sistem" class="shrink-0 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium {{ request('category') === 'sistem' ? 'bg-brand text-white' : 'bg-page text-muted hover:bg-gray-100' }}">Sistem</a>
         </div>
         <form method="GET" action="" class="w-full sm:w-72">
             <input type="hidden" name="category" value="{{ request('category', '') }}">
